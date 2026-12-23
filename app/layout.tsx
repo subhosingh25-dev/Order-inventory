@@ -27,6 +27,11 @@ export const metadata: Metadata = {
   title: 'The Velvet Box — Order Manifest',
   description:
     'Track jewellery reorders, gram weights, karigar deliveries, and WhatsApp order sheets in one calm workspace.',
+  icons: {
+    icon: '/assets/aistudio/7744bffd18b6ffb0907242e4d629da2c__1__c93e0096.jpg',
+    shortcut: '/assets/aistudio/7744bffd18b6ffb0907242e4d629da2c__1__c93e0096.jpg',
+    apple: '/assets/aistudio/7744bffd18b6ffb0907242e4d629da2c__1__c93e0096.jpg',
+  },
   openGraph: {
     title: 'The Velvet Box — Order Manifest',
     description:
