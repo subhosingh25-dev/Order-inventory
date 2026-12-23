@@ -1,0 +1,270 @@
+@import "tailwindcss";
+
+@theme inline {
+  /* Colors */
+  --color-primary: #d94e3b;
+  --color-on-primary: #131313;
+  --color-primary-hover: #b93d2c;
+  --color-nav-hover: #fdece8;
+  --color-accent-gold: #c9a84c;
+  --color-surface: #ffffff;
+  --color-on-surface: #181824;
+  --color-on-surface-variant: #646882;
+  --color-canvas-start: #dfeefe;
+  --color-canvas-end: #efe7fa;
+  --color-border-subtle: #e6e8f0;
+  --color-divider: #eceef5;
+  --color-surface-muted: #f1f2f9;
+  --color-surface-computed: #f7f8fc;
+  --color-surface-hover: #f9fafd;
+  --color-thumb-placeholder: #eee8dd;
+  --color-whatsapp-green: #1fa855;
+  --color-positive: #1b8741;
+  --color-negative: #d23b3b;
+  --color-status-pending-bg: #edeff5;
+  --color-status-pending-text: #5b6472;
+  --color-status-ordered-bg: #e3eeff;
+  --color-status-ordered-text: #2b5fc7;
+  --color-status-partial-bg: #fff2de;
+  --color-status-partial-text: #9f6009;
+  --color-status-delivered-bg: #e3f8e9;
+  --color-status-delivered-text: #1a7f3d;
+  --color-swatch-silver: #d8dce6;
+  --color-swatch-rhodium: #b8c0cc;
+  --color-swatch-gold: #d4af37;
+  --color-swatch-rose-gold: #d99b8c;
+  --color-swatch-oxidised: #5c5e6b;
+
+  /* Typography */
+  --font-sans: var(--font-inter), "Inter", sans-serif;
+  --font-display: var(--font-inter), "Inter", sans-serif;
+  --font-headline: var(--font-inter), "Inter", sans-serif;
+  --font-title: var(--font-inter), "Inter", sans-serif;
+  --font-body: var(--font-inter), "Inter", sans-serif;
+  --font-label: var(--font-inter), "Inter", sans-serif;
+  --font-mono: var(--font-reddit-mono), "Reddit Mono", monospace;
+  --font-login: var(--font-inter-tight), "Inter Tight", "Inter", sans-serif;
+
+  /* Radius */
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 18px;
+  --radius-pill: 20px;
+  --radius-pill-lg: 24px;
+}
+
+/* Custom typography helper classes matching Stitch design tokens */
+.text-display-metric {
+  font-size: 30px;
+  line-height: 36px;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+}
+.text-headline-lg {
+  font-size: 28px;
+  line-height: 34px;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+}
+.text-headline-md {
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.text-title-sm {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 700;
+}
+.text-body-md {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+}
+.text-body-sm {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+}
+.text-label-lg {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.text-label-md {
+  font-size: 12.5px;
+  line-height: 18px;
+  font-weight: 500;
+}
+.text-label-sm {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+}
+.text-mono-sm {
+  font-size: 12.5px;
+  line-height: 18px;
+  font-weight: 500;
+}
+
+/* Login Gate Atmosphere & Animations */
+.login-atmosphere {
+  background: linear-gradient(180deg, #d8eefb 0%, #f1edfb 52%, #faf8fe 100%);
+  font-family: var(--font-inter-tight), "Inter Tight", "Inter", sans-serif;
+  color: #0b0b0f;
+}
+.login-cursor-aura {
+  background: radial-gradient(
+    320px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 255, 255, 0.55),
+    rgba(216, 238, 251, 0.12) 45%,
+    transparent 75%
+  );
+}
+.login-pill-shadow {
+  box-shadow: 0 4px 16px rgba(120, 150, 190, 0.14);
+}
+.login-floating-node {
+  box-shadow:
+    0 14px 32px rgba(120, 160, 200, 0.2),
+    0 4px 10px rgba(120, 160, 200, 0.1);
+  will-change: transform;
+  border: 3px solid #ffffff;
+}
+@keyframes loginSignalRipple {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+}
+.login-signal-ring {
+  animation: loginSignalRipple 2.8s cubic-bezier(0.2, 0, 0, 1) infinite;
+}
+.login-nodes-fallen .login-floating-node {
+  transition:
+    transform 700ms cubic-bezier(0.55, 0.055, 0.675, 0.19),
+    opacity 500ms ease-in;
+  transform: translate3d(0, 1177px, 0) rotate(28deg) !important;
+  opacity: 0.15 !important;
+}
+@keyframes loginNetPulseOut {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+.login-net-ring-1 {
+  animation: loginNetPulseOut 1.8s cubic-bezier(0.2, 0, 0, 1) infinite;
+}
+.login-net-ring-2 {
+  animation: loginNetPulseOut 1.8s cubic-bezier(0.2, 0, 0, 1) 0.55s infinite;
+}
+.login-hero-display {
+  font-size: 40px;
+  line-height: 44px;
+  letter-spacing: -0.04em;
+  font-weight: 500;
+  color: #0b0b0f;
+}
+@media (min-width: 768px) {
+  .login-hero-display {
+    font-size: 72px;
+    line-height: 78px;
+  }
+}
+.login-hero-body {
+  font-size: 15px;
+  line-height: 22px;
+  color: #3f4350;
+}
+@media (min-width: 768px) {
+  .login-hero-body {
+    font-size: 18px;
+    line-height: 28px;
+  }
+}
+.login-capsule {
+  background: rgba(255, 255, 255, 0.35);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow: 0 4px 16px rgba(120, 150, 190, 0.14);
+}
+.login-capsule:focus-within {
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow:
+    0 0 0 2px rgba(11, 11, 15, 0.25),
+    0 4px 16px rgba(120, 150, 190, 0.18);
+}
+.login-capsule-inner {
+  background: rgba(255, 255, 255, 0.5);
+}
+.login-cta-btn {
+  background: #ffffff;
+  color: #0b0b0f;
+  box-shadow: 0 4px 16px rgba(120, 150, 190, 0.14);
+  transition:
+    transform 150ms ease-out,
+    background-color 150ms ease-out,
+    color 150ms ease-out;
+}
+.login-cta-btn:hover {
+  background: #f2583a;
+  color: #ffffff;
+  transform: translateY(-2px);
+}
+.login-cta-btn-error {
+  background: #ffffff;
+  color: #0b0b0f;
+  box-shadow: 0 4px 16px rgba(120, 150, 190, 0.14);
+  transition:
+    transform 150ms ease-out,
+    background-color 150ms ease-out,
+    color 150ms ease-out;
+}
+.login-cta-btn-error:hover {
+  background: #e5484d;
+  color: #ffffff;
+  transform: translateY(-2px);
+}
+
+/* Native dialog & custom modal clean scrollbars */
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 12mm;
+  }
+  body {
+    background: #ffffff !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-sheet-container {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: none !important;
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-signal-ring,
+  .login-net-ring-1,
+  .login-net-ring-2 {
+    animation: none !important;
+  }
+}

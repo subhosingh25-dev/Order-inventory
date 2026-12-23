@@ -1,0 +1,2710 @@
+(function () {
+  'use strict';
+
+  // ---- DOM references (matching /public/code.html verbatim) ----
+  const loginGate = document.getElementById('loginGate');
+  const appShell = document.getElementById('appShell');
+  const ambientLayer = document.getElementById('ambient-jewellery-layer');
+  const loginHeroBtn = document.getElementById('login-hero-btn');
+  const gateBackBtn = document.getElementById('gate-back-btn');
+  const gateLoginForm = document.getElementById('gate-login-form');
+  const gateEmailInput = document.getElementById('gate-email-input');
+  const gatePasswordInput = document.getElementById('gate-password-input');
+  const gateTogglePasswordBtn = document.getElementById('gate-toggle-password-btn');
+  const gateSubmitBtn = document.getElementById('gate-submit-btn');
+  const gateRetryBtn = document.getElementById('gate-retry-btn');
+  const gateOpenOrdersBtn = document.getElementById('gate-open-orders-btn');
+  const gateWelcomeTitle = document.getElementById('gate-welcome-title');
+  const gateWelcomeSubtitle = document.getElementById('gate-welcome-subtitle');
+
+  const navDashboardLink = document.getElementById('navDashboardLink');
+  const navOrdersLink = document.getElementById('navOrdersLink');
+  const navManufacturersLink = document.getElementById('navManufacturersLink');
+  const headerSignOutBtn = document.getElementById('headerSignOutBtn');
+  const openSettingsBtn = document.getElementById('openSettingsBtn');
+  const activeUserChip = document.getElementById('activeUserChip');
+  const activeUserAvatar = document.getElementById('activeUserAvatar');
+  const activeUserName = document.getElementById('activeUserName');
+  const activeUserRole = document.getElementById('activeUserRole');
+  const activeUserStatusDot = document.getElementById('activeUserStatusDot');
+
+  const ordersView = document.getElementById('ordersView');
+  const dashboardView = document.getElementById('dashboardView');
+  const manufacturersView = document.getElementById('manufacturersView');
+
+  const searchInput = document.getElementById('searchInput');
+  const statusTabs = Array.from(document.querySelectorAll('.status-tab'));
+  const manufacturerFilter = document.getElementById('manufacturerFilter');
+  const ordersList = document.getElementById('ordersList');
+  const emptyState = document.getElementById('emptyOrdersState');
+  const toggleSelectModeCheckbox = document.getElementById('toggleSelectModeCheckbox');
+  const selectedCountBadge = document.getElementById('selectedCountBadge');
+  const whatsappSelectedCountBadge = document.getElementById('whatsappSelectedCountBadge');
+  const sendWhatsappSheetBtn = document.getElementById('sendWhatsappSheetBtn');
+  const downloadOrderSheetBtn = document.getElementById('downloadOrderSheetBtn');
+  const newOrderBtn = document.getElementById('newOrderBtn');
+  const emptyAddBtn = document.getElementById('emptyAddBtn');
+
+  // Order modal
+  const dialog = document.getElementById('orderDialog');
+  const dialogTitle = document.getElementById('orderDialogTitle');
+  const orderDialogForm = dialog ? dialog.querySelector('form') : null;
+  const modalSku = document.getElementById('modalSku');
+  const modalProduct = document.getElementById('modalProduct');
+  const modalPieces = document.getElementById('modalPieces');
+  const modalWeightPc = document.getElementById('modalWeightPc');
+  const modalTotalWeight = document.getElementById('modalTotalWeight');
+  const modalOrderDate = document.getElementById('modalOrderDate');
+  const modalManufacturer = document.getElementById('modalManufacturer');
+  const modalMetalChips = document.getElementById('modalMetalChips');
+  const modalNewMetalInput = document.getElementById('modalNewMetalInput');
+  const modalAddMetalBtn = document.getElementById('modalAddMetalBtn');
+  const modalImageInput = document.getElementById('modalImageInput');
+  const modalImagePreview = document.getElementById('modalImagePreview');
+  const modalImagePlaceholder = document.getElementById('modalImagePlaceholder');
+  const modalImageName = document.getElementById('modalImageName');
+  const modalColorGroupsEl = document.getElementById('modalColorGroups');
+  const modalVariantSummary = document.getElementById('modalVariantSummary');
+  const modalNewColorGroupInput = document.getElementById('modalNewColorGroupInput');
+  const modalAddColorGroupBtn = document.getElementById('modalAddColorGroupBtn');
+  const closeOrderDialogBtn = document.getElementById('closeOrderDialogBtn');
+  const cancelOrderDialogBtn = document.getElementById('cancelOrderDialogBtn');
+
+  // Delivery modal
+  const deliveryDialog = document.getElementById('deliveryDialog');
+  const deliveryModalStatusBadge = document.getElementById('deliveryModalStatusBadge');
+  const deliveryDialogSubtitle = document.getElementById('deliveryDialogSubtitle');
+  const deliveryPcsSummary = document.getElementById('deliveryPcsSummary');
+  const deliveryPcsBar = document.getElementById('deliveryPcsBar');
+  const deliveryPcsRemaining = document.getElementById('deliveryPcsRemaining');
+  const deliveryWeightSummary = document.getElementById('deliveryWeightSummary');
+  const deliveryWeightBar = document.getElementById('deliveryWeightBar');
+  const deliveryWeightRemaining = document.getElementById('deliveryWeightRemaining');
+  const deliveryVariantList = document.getElementById('deliveryVariantList');
+  const deliveryVariantTotals = document.getElementById('deliveryVariantTotals');
+  const deliveryEntryForm = document.getElementById('deliveryEntryForm');
+  const deliveryDateInput = document.getElementById('deliveryDateInput');
+  const deliveryStatusSelect = document.getElementById('deliveryStatusSelect');
+  const deliveryPcsInput = document.getElementById('deliveryPcsInput');
+  const deliveryWeightInput = document.getElementById('deliveryWeightInput');
+  const deliveryBillInput = document.getElementById('deliveryBillInput');
+  const deliveryBillName = document.getElementById('deliveryBillName');
+  const deliveryNoteInput = document.getElementById('deliveryNoteInput');
+  const deliveryHistoryList = document.getElementById('deliveryHistoryList');
+  const deliveryHistoryCount = document.getElementById('deliveryHistoryCount');
+  const saveDeliveryDialogBtn = document.getElementById('saveDeliveryDialogBtn');
+  const closeDeliveryDialogBtn = document.getElementById('closeDeliveryDialogBtn');
+  const cancelDeliveryDialogBtn = document.getElementById('cancelDeliveryDialogBtn');
+
+  // History modal
+  const historyDialog = document.getElementById('historyDialog');
+  const historyModalStatusBadge = document.getElementById('historyModalStatusBadge');
+  const historyDialogSubtitle = document.getElementById('historyDialogSubtitle');
+  const historySummaryBar = document.getElementById('historySummaryBar');
+  const historyTimelineList = document.getElementById('historyTimelineList');
+  const closeHistoryDialogBtn = document.getElementById('closeHistoryDialogBtn');
+  const doneHistoryDialogBtn = document.getElementById('doneHistoryDialogBtn');
+
+  // A4 Order sheet modal
+  const orderSheetDialog = document.getElementById('orderSheetDialog');
+  const orderSheetCountBadge = document.getElementById('orderSheetCountBadge');
+  const orderSheetPages = document.getElementById('orderSheetPages');
+  const closeOrderSheetBtn = document.getElementById('closeOrderSheetBtn');
+  const cancelOrderSheetBtn = document.getElementById('cancelOrderSheetBtn');
+  const confirmOrderSheetPdfBtn = document.getElementById('confirmOrderSheetPdfBtn');
+
+  // WhatsApp sheet modal
+  const whatsappSheetDialog = document.getElementById('whatsappSheetDialog');
+  const whatsappSheetCountBadge = document.getElementById('whatsappSheetCountBadge');
+  const whatsappSheetMessage = document.getElementById('whatsappSheetMessage');
+  const whatsappSheetPages = document.getElementById('whatsappSheetPages');
+  const karigarSelectorGrid = document.getElementById('karigarSelectorGrid');
+  const selectedKarigarHint = document.getElementById('selectedKarigarHint');
+  const closeWhatsappSheetBtn = document.getElementById('closeWhatsappSheetBtn');
+  const cancelWhatsappSheetBtn = document.getElementById('cancelWhatsappSheetBtn');
+  const confirmWhatsappSheetBtn = document.getElementById('confirmWhatsappSheetBtn');
+
+  // Manufacturers view & modal
+  const manufacturersList = document.getElementById('manufacturersList');
+  const addManufacturerBtn = document.getElementById('addManufacturerBtn');
+  const manufacturerDialog = document.getElementById('manufacturerDialog');
+  const manufacturerDialogTitle = document.getElementById('manufacturerDialogTitle');
+  const manufacturerForm = document.getElementById('manufacturerForm');
+  const mfrNameInput = document.getElementById('mfrNameInput');
+  const mfrPhoneInput = document.getElementById('mfrPhoneInput');
+  const mfrLocationInput = document.getElementById('mfrLocationInput');
+  const mfrSpecialtyInput = document.getElementById('mfrSpecialtyInput');
+  const closeManufacturerDialogBtn = document.getElementById('closeManufacturerDialogBtn');
+  const cancelManufacturerDialogBtn = document.getElementById('cancelManufacturerDialogBtn');
+
+  // Settings modal
+  const settingsDialog = document.getElementById('settingsDialog');
+  const closeSettingsDialogBtn = document.getElementById('closeSettingsDialogBtn');
+  const settingsTabBtns = Array.from(document.querySelectorAll('.settings-tab-btn'));
+  const settingsPanelUsers = document.getElementById('settingsPanelUsers');
+  const settingsPanelLogin = document.getElementById('settingsPanelLogin');
+  const settingsPanelActivity = document.getElementById('settingsPanelActivity');
+  const createUserForm = document.getElementById('createUserForm');
+  const userPhotoInput = document.getElementById('userPhotoInput');
+  const userPhotoPreview = document.getElementById('userPhotoPreview');
+  const userPhotoInitial = document.getElementById('userPhotoInitial');
+  const userNameInput = document.getElementById('userNameInput');
+  const userEmailInput = document.getElementById('userEmailInput');
+  const userPasswordInput = document.getElementById('userPasswordInput');
+  const usersListEl = document.getElementById('usersList');
+  const usersCountBadge = document.getElementById('usersCountBadge');
+  const sessionUserAvatar = document.getElementById('sessionUserAvatar');
+  const sessionUserName = document.getElementById('sessionUserName');
+  const sessionUserEmail = document.getElementById('sessionUserEmail');
+  const logoutBtn = document.getElementById('logoutBtn');
+  const userLoginForm = document.getElementById('userLoginForm');
+  const loginEmailInput = document.getElementById('loginEmailInput');
+  const loginPasswordInput = document.getElementById('loginPasswordInput');
+  const loginErrorText = document.getElementById('loginErrorText');
+  const activityCountBadge = document.getElementById('activityCountBadge');
+  const activitySearchInput = document.getElementById('activitySearchInput');
+  const activityLogList = document.getElementById('activityLogList');
+
+  // Toast
+  const whatsappToast = document.getElementById('whatsappToast');
+  const whatsappToastText = document.getElementById('whatsappToastText');
+
+  // ---- In-memory state (strictly hydrated from Cloudflare D1 API) ----
+  let currentUser = null;
+  let ordersData = [];
+  let manufacturersData = [];
+  let usersData = [];
+  let activityData = [];
+
+  let activeStatus = 'all';
+  let selectedOrderIds = new Set();
+  let activeEditOrderId = null;
+  let pendingOrderImageUrl = '';
+  let modalMetals = ['925 Sterling Silver'];
+  let modalColorGroups = [];
+  let isOrderImageUploading = false;
+
+  let activeDeliveryOrder = null;
+  let draftDeliveryVariants = [];
+  let uploadedBillName = '';
+  let uploadedBillUrl = '';
+  let isBillUploading = false;
+
+  let selectedKarigar = null;
+  let currentWhatsappOrders = [];
+  let editingManufacturerId = null;
+
+  let pendingUserPhotoUrl = '';
+  let isUserPhotoUploading = false;
+
+  let toastTimer = null;
+  let toastHideTimer = null;
+  let activitySearchTimer = null;
+
+  const STATUS_BADGE_MAP = {
+    Pending: 'bg-status-pending-bg text-status-pending-text',
+    Ordered: 'bg-status-ordered-bg text-status-ordered-text',
+    'Partial Delivered': 'bg-status-partial-bg text-status-partial-text',
+    'Full Delivered': 'bg-status-delivered-bg text-status-delivered-text',
+  };
+
+  // ---- Helpers ----
+  function safeUrl(value) {
+    if (!value || typeof value !== 'string') return '';
+    const trimmed = value.trim();
+    if (!trimmed) return '';
+    if (trimmed.startsWith('/')) return trimmed;
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+        return parsed.toString();
+      }
+    } catch {
+      return '';
+    }
+    return '';
+  }
+
+  function createIconSpan(name, className) {
+    const span = document.createElement('span');
+    span.className = `material-symbols-outlined ${className || ''}`.trim();
+    span.setAttribute('aria-hidden', 'true');
+    span.textContent = name;
+    return span;
+  }
+
+  function clearEl(el) {
+    if (!el) return;
+    while (el.firstChild) el.removeChild(el.firstChild);
+  }
+
+  function showToast(message) {
+    if (!whatsappToast || !whatsappToastText) return;
+    whatsappToastText.textContent = String(message || '');
+    whatsappToast.hidden = false;
+    whatsappToast.classList.remove('opacity-0');
+    whatsappToast.classList.add('opacity-100');
+    if (toastTimer) clearTimeout(toastTimer);
+    if (toastHideTimer) clearTimeout(toastHideTimer);
+    toastTimer = setTimeout(() => {
+      whatsappToast.classList.remove('opacity-100');
+      whatsappToast.classList.add('opacity-0');
+      toastHideTimer = setTimeout(() => {
+        whatsappToast.hidden = true;
+      }, 500);
+    }, 2400);
+  }
+
+  function formatDisplayDate(iso) {
+    if (!iso) return '—';
+    const d = new Date(`${iso}T00:00:00`);
+    if (Number.isNaN(d.getTime())) return iso;
+    return d.toLocaleDateString('en-GB', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
+  }
+
+  async function apiFetch(path, options = {}) {
+    const headers = Object.assign(
+      { 'X-Requested-With': 'XMLHttpRequest' },
+      options.headers || {}
+    );
+    if (options.body && typeof options.body === 'object' && !(options.body instanceof FormData)) {
+      headers['Content-Type'] = 'application/json';
+    }
+    const res = await fetch(path, {
+      method: options.method || 'GET',
+      credentials: 'same-origin',
+      headers,
+      body:
+        options.body && typeof options.body === 'object' && !(options.body instanceof FormData)
+          ? JSON.stringify(options.body)
+          : options.body,
+    });
+    let data = null;
+    try {
+      data = await res.json();
+    } catch {
+      data = null;
+    }
+    if (!res.ok) {
+      const msg = (data && data.error) ? data.error : `Request failed (${res.status})`;
+      const err = new Error(msg);
+      err.status = res.status;
+      throw err;
+    }
+    return data;
+  }
+
+  // ---- Direct-to-ImageKit signed upload (private key never touches browser) ----
+  async function uploadToImageKit(file) {
+    const auth = await apiFetch('/api/imagekit-auth');
+    if (!auth || !auth.token || !auth.signature || !auth.expire || !auth.publicKey) {
+      throw new Error('ImageKit public key is not configured on the server.');
+    }
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('fileName', file.name || `upload-${Date.now()}`);
+    formData.append('publicKey', auth.publicKey);
+    formData.append('token', auth.token);
+    formData.append('expire', String(auth.expire));
+    formData.append('signature', auth.signature);
+
+    const uploadRes = await fetch('https://upload.imagekit.io/api/v1/files/upload', {
+      method: 'POST',
+      body: formData,
+    });
+    const payload = await uploadRes.json().catch(() => null);
+    if (!uploadRes.ok || !payload || !payload.url) {
+      const errMsg = (payload && payload.message) ? payload.message : 'Image upload failed.';
+      throw new Error(errMsg);
+    }
+    return payload.url;
+  }
+
+  async function postActivity(actionType, details) {
+    if (!currentUser) return;
+    try {
+      await apiFetch('/api/activity', {
+        method: 'POST',
+        body: { action_type: actionType, details },
+      });
+      if (settingsDialog && settingsDialog.open && !settingsPanelActivity.hidden) {
+        await refreshActivity();
+      }
+    } catch {
+      // Non-blocking audit log refresh
+    }
+  }
+
+  // ---- Data hydration ----
+  async function refreshOrders() {
+    const data = await apiFetch('/api/orders');
+    ordersData = Array.isArray(data.orders) ? data.orders : [];
+    const liveIds = new Set(ordersData.map((o) => o.id));
+    selectedOrderIds.forEach((id) => {
+      if (!liveIds.has(id)) selectedOrderIds.delete(id);
+    });
+    updateStatusTabCounts();
+    renderOrdersList();
+    renderInlineDashboard();
+    syncSelectionUI();
+  }
+
+  async function refreshManufacturers() {
+    const data = await apiFetch('/api/manufacturers');
+    manufacturersData = Array.isArray(data.manufacturers) ? data.manufacturers : [];
+    syncManufacturerSelects();
+    renderManufacturersList();
+  }
+
+  async function refreshUsers() {
+    const data = await apiFetch('/api/users');
+    usersData = Array.isArray(data.users) ? data.users : [];
+    renderUsersList();
+  }
+
+  async function refreshActivity(query) {
+    const q = typeof query === 'string'
+      ? query.trim()
+      : (activitySearchInput ? activitySearchInput.value.trim() : '');
+    const qs = q ? `?query=${encodeURIComponent(q)}` : '';
+    const data = await apiFetch(`/api/activity${qs}`);
+    activityData = Array.isArray(data.activities) ? data.activities : [];
+    renderActivityLog();
+  }
+
+  async function hydrateWorkspace() {
+    await Promise.all([
+      refreshOrders(),
+      refreshManufacturers(),
+      refreshUsers(),
+      refreshActivity(''),
+    ]);
+    renderActiveUserHeader();
+  }
+
+  // ---- Avatars & Header ----
+  function renderAvatarInto(el, user) {
+    if (!el) return;
+    clearEl(el);
+    const name = user && user.name ? user.name : 'Guest';
+    const initial = name.trim().charAt(0).toUpperCase() || 'U';
+    const photoUrl = safeUrl(user ? (user.photo_url || user.photo) : '');
+    if (photoUrl) {
+      const img = document.createElement('img');
+      img.src = photoUrl;
+      img.alt = name;
+      img.className = 'w-full h-full object-cover';
+      el.appendChild(img);
+    } else {
+      el.textContent = initial;
+    }
+  }
+
+  function renderActiveUserHeader() {
+    const displayUser = currentUser || { name: 'Signed Out', email: 'Not logged in', role: 'Signed out', photo_url: '' };
+    const roleLabel = !currentUser ? 'Signed out' : (currentUser.role === 'Admin' ? 'Admin' : 'Employee');
+    if (activeUserName) activeUserName.textContent = displayUser.name;
+    if (activeUserRole) activeUserRole.textContent = roleLabel;
+    if (activeUserStatusDot) activeUserStatusDot.hidden = !currentUser;
+    renderAvatarInto(activeUserAvatar, displayUser);
+    if (sessionUserName) sessionUserName.textContent = displayUser.name;
+    if (sessionUserEmail) sessionUserEmail.textContent = displayUser.email || 'Not logged in';
+    renderAvatarInto(sessionUserAvatar, displayUser);
+  }
+
+  // ---- Orders Filtering & Status Counts ----
+  function updateStatusTabCounts() {
+    const counts = {
+      all: ordersData.length,
+      Pending: 0,
+      Ordered: 0,
+      'Partial Delivered': 0,
+      'Full Delivered': 0,
+    };
+    ordersData.forEach((o) => {
+      if (Object.prototype.hasOwnProperty.call(counts, o.status)) {
+        counts[o.status]++;
+      }
+    });
+    const labelMap = {
+      all: 'All',
+      Pending: 'Pending',
+      Ordered: 'Ordered',
+      'Partial Delivered': 'Partial',
+      'Full Delivered': 'Delivered',
+    };
+    statusTabs.forEach((tab) => {
+      const key = tab.dataset.statusTab || 'all';
+      tab.textContent = `${labelMap[key] || key} (${counts[key] ?? 0})`;
+    });
+  }
+
+  function getFilteredOrders() {
+    const q = (searchInput ? searchInput.value : '').trim().toLowerCase();
+    const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+    const mf = manufacturerFilter ? manufacturerFilter.value : 'all';
+    return ordersData.filter((o) => {
+      const searchable = `${o.sku} ${o.product} ${o.manufacturer} ${o.color} ${o.sizes}`.toLowerCase();
+      const matchQ = tokens.length === 0 || tokens.every((t) => searchable.includes(t));
+      const matchSt = activeStatus === 'all' || o.status === activeStatus;
+      const matchMf = mf === 'all' || o.manufacturer === mf;
+      return matchQ && matchSt && matchMf;
+    });
+  }
+
+  function createThumbnailEl(order) {
+    const url = safeUrl(order.image_url);
+    if (url) {
+      const img = document.createElement('img');
+      img.src = url;
+      img.alt = order.product;
+      img.className = 'w-16 h-16 rounded-md object-cover bg-thumb-placeholder shrink-0';
+      return img;
+    }
+    const placeholder = document.createElement('div');
+    placeholder.className = 'w-16 h-16 rounded-md bg-thumb-placeholder flex items-center justify-center shrink-0 text-on-surface-variant';
+    placeholder.appendChild(createIconSpan('diamond', 'text-[22px]'));
+    return placeholder;
+  }
+
+  function buildOrderRowElement(order) {
+    const selectVisible = Boolean(toggleSelectModeCheckbox && toggleSelectModeCheckbox.checked);
+    const isChecked = selectedOrderIds.has(order.id);
+    const wtPerPc =
+      Number(order.weight_per_pc) > 0
+        ? Number(order.weight_per_pc)
+        : Number(order.total_pcs) > 0
+          ? Number(order.total_weight) / Number(order.total_pcs)
+          : 0;
+
+    const row = document.createElement('div');
+    row.className = `order-row rounded-md bg-surface border ${isChecked ? 'border-primary/50' : 'border-divider/80'} shadow-[0_2px_12px_rgba(30,20,60,0.04)] px-xl py-lg flex flex-wrap lg:flex-nowrap items-center justify-between gap-lg hover:bg-surface-hover transition-colors duration-state-change`;
+    row.dataset.id = order.id;
+    row.dataset.sku = order.sku;
+    row.dataset.product = order.product;
+    row.dataset.status = order.status;
+    row.dataset.manufacturer = order.manufacturer;
+    row.dataset.sizes = order.sizes;
+    row.dataset.color = order.color;
+    row.dataset.metal = order.metal;
+    row.dataset.totalPcs = String(order.total_pcs);
+    row.dataset.totalWeight = Number(order.total_weight).toFixed(1);
+    row.dataset.deliveredPcs = String(order.delivered_pcs || 0);
+    row.dataset.deliveredWeight = Number(order.delivered_weight || 0).toFixed(1);
+
+    const left = document.createElement('div');
+    left.className = 'flex items-center gap-md min-w-0 w-full lg:w-auto lg:flex-1';
+
+    const selectWrap = document.createElement('label');
+    selectWrap.className = `order-select-wrap ${selectVisible ? '' : 'hidden'} inline-flex items-center justify-center shrink-0 cursor-pointer`;
+    selectWrap.title = 'Select order';
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = isChecked;
+    cb.className = 'order-select-checkbox w-4 h-4 rounded-sm border-border-subtle text-primary focus:ring-primary/30 cursor-pointer';
+    cb.setAttribute('aria-label', `Select order ${order.sku}`);
+    cb.addEventListener('change', () => {
+      if (cb.checked) selectedOrderIds.add(order.id);
+      else selectedOrderIds.delete(order.id);
+      syncSelectionUI();
+    });
+    selectWrap.appendChild(cb);
+    left.appendChild(selectWrap);
+
+    left.appendChild(createThumbnailEl(order));
+
+    const content = document.createElement('div');
+    content.className = 'flex flex-col gap-xs min-w-0';
+
+    const titleLine = document.createElement('div');
+    titleLine.className = 'flex flex-wrap items-center gap-sm';
+
+    const skuEl = document.createElement('span');
+    skuEl.setAttribute('data-design-text-token', 'title-sm');
+    skuEl.className = 'font-title text-title-sm text-on-surface tabular-nums';
+    skuEl.textContent = order.sku;
+
+    const prodEl = document.createElement('span');
+    prodEl.setAttribute('data-design-text-token', 'title-sm');
+    prodEl.className = 'font-title text-title-sm text-on-surface';
+    prodEl.textContent = order.product;
+
+    const badge = document.createElement('span');
+    badge.setAttribute('data-component-type', 'badge');
+    badge.setAttribute('data-component-variant', 'status');
+    badge.setAttribute('role', 'status');
+    badge.className = `order-status-badge inline-flex items-center px-md py-xs rounded-pill whitespace-nowrap ${STATUS_BADGE_MAP[order.status] || STATUS_BADGE_MAP.Ordered}`;
+    const badgeText = document.createElement('span');
+    badgeText.setAttribute('data-design-text-token', 'label-sm');
+    badgeText.className = 'font-label text-label-sm';
+    badgeText.textContent = order.status;
+    badge.appendChild(badgeText);
+
+    titleLine.appendChild(skuEl);
+    titleLine.appendChild(prodEl);
+    titleLine.appendChild(badge);
+
+    const metaLine = document.createElement('div');
+    metaLine.className = 'flex flex-wrap items-center gap-sm font-body text-body-sm text-on-surface-variant tabular-nums';
+    const metaSegments = [
+      `Sizes ${order.sizes || 'Standard'} · ${order.color || 'Silver'} · ${order.total_pcs} pcs`,
+      `${wtPerPc.toFixed(1)} g / pc · Total ${Number(order.total_weight).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} g`,
+      formatDisplayDate(order.order_date),
+      order.manufacturer,
+    ];
+    metaSegments.forEach((seg, idx) => {
+      if (idx > 0) {
+        const dot = document.createElement('span');
+        dot.textContent = '·';
+        metaLine.appendChild(dot);
+      }
+      const sp = document.createElement('span');
+      sp.textContent = seg;
+      metaLine.appendChild(sp);
+    });
+
+    content.appendChild(titleLine);
+    content.appendChild(metaLine);
+    left.appendChild(content);
+
+    const actions = document.createElement('div');
+    actions.className = 'flex items-center justify-end gap-sm shrink-0';
+
+    const statusBtn = document.createElement('button');
+    statusBtn.type = 'button';
+    statusBtn.setAttribute('data-component-id', 'button-icon');
+    statusBtn.setAttribute('data-component-type', 'button');
+    statusBtn.setAttribute('data-component-variant', 'icon');
+    statusBtn.className = 'status-update-btn inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-muted text-on-surface-variant hover:bg-nav-hover hover:text-primary transition-colors duration-state-change';
+    statusBtn.setAttribute('aria-label', `Update delivery & status for ${order.sku}`);
+    statusBtn.title = 'Update delivery & status';
+    statusBtn.appendChild(createIconSpan('fact_check', 'text-[16px]'));
+    statusBtn.addEventListener('click', () => openDeliveryModal(order));
+
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.setAttribute('data-component-id', 'button-icon');
+    editBtn.setAttribute('data-component-type', 'button');
+    editBtn.setAttribute('data-component-variant', 'icon');
+    editBtn.className = 'edit-order-btn inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-muted text-on-surface-variant hover:bg-nav-hover hover:text-primary transition-colors duration-state-change';
+    editBtn.setAttribute('aria-label', `Edit ${order.sku}`);
+    editBtn.appendChild(createIconSpan('edit', 'text-[16px]'));
+    editBtn.addEventListener('click', () => openEditOrderModal(order));
+
+    const deleteBtn = document.createElement('button');
+    deleteBtn.type = 'button';
+    deleteBtn.setAttribute('data-component-id', 'button-icon-delete');
+    deleteBtn.setAttribute('data-component-type', 'button');
+    deleteBtn.setAttribute('data-component-variant', 'icon');
+    deleteBtn.className = 'delete-order-btn inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-muted text-on-surface-variant hover:bg-negative/10 hover:text-negative transition-colors duration-state-change';
+    deleteBtn.setAttribute('aria-label', `Delete ${order.sku}`);
+    deleteBtn.appendChild(createIconSpan('delete', 'text-[16px]'));
+    deleteBtn.addEventListener('click', async () => {
+      try {
+        await apiFetch(`/api/orders/${encodeURIComponent(order.id)}`, { method: 'DELETE' });
+        selectedOrderIds.delete(order.id);
+        await refreshOrders();
+        showToast(`${order.sku} removed`);
+      } catch (err) {
+        showToast(err.message || 'Could not delete order');
+      }
+    });
+
+    const historyBtn = document.createElement('button');
+    historyBtn.type = 'button';
+    historyBtn.setAttribute('data-component-id', 'button-icon');
+    historyBtn.setAttribute('data-component-type', 'button');
+    historyBtn.setAttribute('data-component-variant', 'icon');
+    historyBtn.className = 'order-history-btn inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-muted text-on-surface-variant hover:bg-nav-hover hover:text-primary transition-colors duration-state-change';
+    historyBtn.setAttribute('aria-label', 'Order history & bills');
+    historyBtn.title = 'Order history & bills';
+    historyBtn.appendChild(createIconSpan('history', 'text-[16px]'));
+    historyBtn.addEventListener('click', () => openHistoryModal(order));
+
+    actions.appendChild(statusBtn);
+    actions.appendChild(editBtn);
+    actions.appendChild(deleteBtn);
+    actions.appendChild(historyBtn);
+
+    row.appendChild(left);
+    row.appendChild(actions);
+    return row;
+  }
+
+  function renderOrdersList() {
+    if (!ordersList) return;
+    clearEl(ordersList);
+    const filtered = getFilteredOrders();
+    filtered.forEach((order) => {
+      ordersList.appendChild(buildOrderRowElement(order));
+    });
+    if (emptyState) emptyState.hidden = filtered.length > 0;
+  }
+
+  function syncSelectionUI() {
+    const count = selectedOrderIds.size;
+    const badgeActiveClass = 'inline-flex items-center justify-center min-w-[20px] h-5 px-xs rounded-full bg-surface text-on-surface border border-border-subtle shadow-[0_1px_3px_rgba(24,24,36,0.08)] font-label text-label-sm tabular-nums';
+    const badgeIdleClass = 'inline-flex items-center justify-center min-w-[20px] h-5 px-xs rounded-full bg-surface-muted text-on-surface-variant font-label text-label-sm tabular-nums';
+
+    if (selectedCountBadge) {
+      selectedCountBadge.textContent = String(count);
+      selectedCountBadge.className = count > 0 ? badgeActiveClass : badgeIdleClass;
+    }
+    if (whatsappSelectedCountBadge) {
+      whatsappSelectedCountBadge.textContent = String(count);
+      whatsappSelectedCountBadge.className = count > 0 ? badgeActiveClass : badgeIdleClass;
+    }
+    if (ordersList) {
+      ordersList.querySelectorAll('.order-row').forEach((row) => {
+        const isChecked = selectedOrderIds.has(row.dataset.id);
+        row.classList.toggle('border-primary/50', isChecked);
+        row.classList.toggle('border-divider/80', !isChecked);
+      });
+    }
+  }
+
+  function getSelectedOrders() {
+    return ordersData.filter((o) => selectedOrderIds.has(o.id));
+  }
+
+  // ---- Metal Chips ----
+  function renderChipList(container, items, labelPrefix) {
+    if (!container) return;
+    clearEl(container);
+    items.forEach((val, index) => {
+      const chip = document.createElement('span');
+      chip.className = 'inline-flex items-center gap-xs px-md py-xs rounded-pill bg-surface-muted text-on-surface font-label text-label-sm';
+      const text = document.createElement('span');
+      text.textContent = val;
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.setAttribute('aria-label', `Remove ${labelPrefix} ${val}`);
+      removeBtn.className = 'text-on-surface-variant hover:text-on-surface inline-flex items-center';
+      removeBtn.appendChild(createIconSpan('close', 'text-[14px]'));
+      removeBtn.addEventListener('click', () => {
+        items.splice(index, 1);
+        renderChipList(container, items, labelPrefix);
+      });
+      chip.appendChild(text);
+      chip.appendChild(removeBtn);
+      container.appendChild(chip);
+    });
+  }
+
+  function bindChipInput(inputEl, addBtnEl, items, container, labelPrefix) {
+    if (!inputEl || !addBtnEl) return;
+    function addItem() {
+      const raw = (inputEl.value || '').trim();
+      if (!raw) return;
+      const parts = raw.split(',').map((p) => p.trim()).filter(Boolean);
+      let added = false;
+      parts.forEach((val) => {
+        if (!items.includes(val)) {
+          items.push(val);
+          added = true;
+        }
+      });
+      if (added) renderChipList(container, items, labelPrefix);
+      inputEl.value = '';
+      inputEl.focus();
+    }
+    addBtnEl.addEventListener('click', addItem);
+    inputEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addItem();
+      }
+    });
+  }
+
+  // ---- Order Form Modal ----
+  function setModalImage(src, name) {
+    const clean = safeUrl(src);
+    pendingOrderImageUrl = clean;
+    if (clean && modalImagePreview && modalImagePlaceholder && modalImageName) {
+      modalImagePreview.src = clean;
+      modalImagePreview.hidden = false;
+      modalImagePlaceholder.hidden = true;
+      modalImageName.textContent = name || 'product-image.jpg';
+    } else if (modalImagePreview && modalImagePlaceholder && modalImageName) {
+      modalImagePreview.removeAttribute('src');
+      modalImagePreview.hidden = true;
+      modalImagePlaceholder.hidden = false;
+      modalImageName.textContent = name || 'Upload product photo';
+    }
+  }
+
+  function syncModalTotalsFromGroups() {
+    const wtPerPc = Math.max(0, parseFloat(modalWeightPc ? modalWeightPc.value : '0') || 0);
+    let totalPcs = 0;
+    modalColorGroups.forEach((group, gIdx) => {
+      const groupPcs = group.sizes.reduce((s, sz) => s + (parseInt(sz.ordered, 10) || 0), 0);
+      totalPcs += groupPcs;
+      const groupWt = groupPcs * wtPerPc;
+      const groupSub = modalColorGroupsEl
+        ? modalColorGroupsEl.querySelector(`[data-group-sub="${gIdx}"]`)
+        : null;
+      if (groupSub) {
+        groupSub.textContent = `${group.sizes.length} ${group.sizes.length === 1 ? 'size' : 'sizes'} · ${groupPcs} pcs · ${groupWt.toFixed(1)} g`;
+      }
+      group.sizes.forEach((sz, sIdx) => {
+        const szWtEl = modalColorGroupsEl
+          ? modalColorGroupsEl.querySelector(`[data-size-wt="${gIdx}-${sIdx}"]`)
+          : null;
+        if (szWtEl) {
+          szWtEl.textContent = `${((parseInt(sz.ordered, 10) || 0) * wtPerPc).toFixed(1)} g`;
+        }
+      });
+    });
+    const totalWt = totalPcs * wtPerPc;
+    if (modalPieces) modalPieces.value = String(totalPcs);
+    if (modalTotalWeight) modalTotalWeight.value = `${totalWt.toFixed(1)} g`;
+    if (modalVariantSummary) {
+      const cc = modalColorGroups.length;
+      modalVariantSummary.textContent = `${cc} ${cc === 1 ? 'color' : 'colors'} · ${totalPcs} pcs · ${totalWt.toFixed(1)} g`;
+    }
+  }
+
+  function renderModalColorGroups() {
+    if (!modalColorGroupsEl) return;
+    clearEl(modalColorGroupsEl);
+    if (modalColorGroups.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'rounded-md border border-border-subtle bg-surface-computed p-md text-center font-body text-body-sm text-on-surface-variant';
+      empty.textContent = 'Add a color below, then add one or more sizes inside it.';
+      modalColorGroupsEl.appendChild(empty);
+      syncModalTotalsFromGroups();
+      return;
+    }
+
+    const wtPerPc = Math.max(0, parseFloat(modalWeightPc ? modalWeightPc.value : '0') || 0);
+    modalColorGroups.forEach((group, gIdx) => {
+      const card = document.createElement('div');
+      card.className = 'rounded-md border border-border-subtle bg-surface-computed overflow-hidden';
+
+      const header = document.createElement('div');
+      header.className = 'px-md py-sm bg-surface flex items-center justify-between gap-sm border-b border-divider';
+
+      const titleWrap = document.createElement('div');
+      titleWrap.className = 'flex items-center gap-sm min-w-0';
+      const colorBadge = document.createElement('span');
+      colorBadge.className = 'inline-flex items-center px-md py-xs rounded-pill bg-surface-muted text-on-surface font-label text-label-sm';
+      colorBadge.textContent = group.color;
+      const groupSub = document.createElement('span');
+      groupSub.setAttribute('data-group-sub', String(gIdx));
+      groupSub.className = 'font-label text-label-sm text-on-surface-variant tabular-nums';
+      titleWrap.appendChild(colorBadge);
+      titleWrap.appendChild(groupSub);
+
+      const removeColorBtn = document.createElement('button');
+      removeColorBtn.type = 'button';
+      removeColorBtn.className = 'w-7 h-7 rounded-full text-on-surface-variant hover:bg-negative/10 hover:text-negative inline-flex items-center justify-center shrink-0';
+      removeColorBtn.setAttribute('aria-label', `Remove color ${group.color}`);
+      removeColorBtn.appendChild(createIconSpan('close', 'text-[15px]'));
+      removeColorBtn.addEventListener('click', () => {
+        modalColorGroups.splice(gIdx, 1);
+        renderModalColorGroups();
+      });
+
+      header.appendChild(titleWrap);
+      header.appendChild(removeColorBtn);
+      card.appendChild(header);
+
+      const sizesWrap = document.createElement('div');
+      sizesWrap.className = 'divide-y divide-divider';
+
+      if (group.sizes.length === 0) {
+        const noSize = document.createElement('div');
+        noSize.className = 'px-md py-sm font-body text-body-sm text-on-surface-variant';
+        noSize.textContent = 'No sizes added yet for this color.';
+        sizesWrap.appendChild(noSize);
+      } else {
+        group.sizes.forEach((sz, sIdx) => {
+          const rowEl = document.createElement('div');
+          rowEl.className = 'px-md py-xs flex flex-wrap items-center justify-between gap-sm';
+
+          const szLabel = document.createElement('span');
+          szLabel.className = 'inline-flex items-center px-sm py-xs rounded-sm bg-surface border border-border-subtle font-label text-label-sm text-on-surface';
+          szLabel.textContent = `Size ${sz.size}`;
+
+          const right = document.createElement('div');
+          right.className = 'flex items-center gap-sm';
+
+          const pcsWrap = document.createElement('label');
+          pcsWrap.className = 'inline-flex items-center gap-xs font-label text-label-sm text-on-surface-variant';
+          pcsWrap.textContent = 'Pcs';
+          const pcsInput = document.createElement('input');
+          pcsInput.type = 'number';
+          pcsInput.min = '0';
+          pcsInput.value = String(sz.ordered);
+          pcsInput.className = 'w-20 h-8 rounded-sm border border-border-subtle bg-surface px-sm font-body text-body-sm text-on-surface tabular-nums text-right focus:border-primary focus:ring-2 focus:ring-primary/20';
+          pcsInput.addEventListener('input', () => {
+            sz.ordered = Math.max(0, parseInt(pcsInput.value, 10) || 0);
+            syncModalTotalsFromGroups();
+          });
+          pcsWrap.appendChild(pcsInput);
+
+          const wtSpan = document.createElement('span');
+          wtSpan.setAttribute('data-size-wt', `${gIdx}-${sIdx}`);
+          wtSpan.className = 'font-label text-label-sm text-on-surface-variant tabular-nums w-16 text-right';
+          wtSpan.textContent = `${((parseInt(sz.ordered, 10) || 0) * wtPerPc).toFixed(1)} g`;
+
+          const delSizeBtn = document.createElement('button');
+          delSizeBtn.type = 'button';
+          delSizeBtn.className = 'w-7 h-7 rounded-full text-on-surface-variant hover:bg-negative/10 hover:text-negative inline-flex items-center justify-center';
+          delSizeBtn.setAttribute('aria-label', `Remove ${group.color} size ${sz.size}`);
+          delSizeBtn.appendChild(createIconSpan('close', 'text-[15px]'));
+          delSizeBtn.addEventListener('click', () => {
+            group.sizes.splice(sIdx, 1);
+            renderModalColorGroups();
+          });
+
+          right.appendChild(pcsWrap);
+          right.appendChild(wtSpan);
+          right.appendChild(delSizeBtn);
+          rowEl.appendChild(szLabel);
+          rowEl.appendChild(right);
+          sizesWrap.appendChild(rowEl);
+        });
+      }
+
+      const addSizeBar = document.createElement('div');
+      addSizeBar.className = 'px-md py-sm bg-surface/60 border-t border-divider flex flex-wrap items-center gap-xs';
+
+      const sizeInput = document.createElement('input');
+      sizeInput.type = 'text';
+      sizeInput.placeholder = 'Sizes (e.g. 30, 32, 34)';
+      sizeInput.className = 'h-8 flex-1 min-w-[140px] rounded-sm border border-border-subtle bg-surface px-sm font-body text-body-sm text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20';
+
+      const pcsAddInput = document.createElement('input');
+      pcsAddInput.type = 'number';
+      pcsAddInput.min = '1';
+      pcsAddInput.placeholder = 'Pcs each';
+      pcsAddInput.className = 'h-8 w-24 rounded-sm border border-border-subtle bg-surface px-sm font-body text-body-sm text-on-surface tabular-nums focus:border-primary focus:ring-2 focus:ring-primary/20';
+
+      const addSizeBtn = document.createElement('button');
+      addSizeBtn.type = 'button';
+      addSizeBtn.className = 'inline-flex items-center gap-xs px-md py-xs rounded-pill bg-surface border border-border-subtle text-on-surface font-label text-label-sm hover:bg-surface-hover shrink-0';
+      addSizeBtn.appendChild(createIconSpan('add', 'text-[14px]'));
+      const addLabel = document.createElement('span');
+      addLabel.textContent = 'Add size';
+      addSizeBtn.appendChild(addLabel);
+
+      const handleAddSize = () => {
+        const rawSizes = (sizeInput.value || '').trim();
+        if (!rawSizes) {
+          sizeInput.focus();
+          return;
+        }
+        const parsedSizes = rawSizes.split(',').map((s) => s.trim()).filter(Boolean);
+        const pcsVal = Math.max(1, parseInt(pcsAddInput.value, 10) || 20);
+        parsedSizes.forEach((szName) => {
+          const existing = group.sizes.find((s) => s.size.toLowerCase() === szName.toLowerCase());
+          if (existing) existing.ordered = pcsVal;
+          else group.sizes.push({ size: szName, ordered: pcsVal, delivered: 0 });
+        });
+        renderModalColorGroups();
+      };
+
+      addSizeBtn.addEventListener('click', handleAddSize);
+      [sizeInput, pcsAddInput].forEach((inp) => {
+        inp.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            handleAddSize();
+          }
+        });
+      });
+
+      addSizeBar.appendChild(sizeInput);
+      addSizeBar.appendChild(pcsAddInput);
+      addSizeBar.appendChild(addSizeBtn);
+      sizesWrap.appendChild(addSizeBar);
+
+      card.appendChild(sizesWrap);
+      modalColorGroupsEl.appendChild(card);
+    });
+
+    syncModalTotalsFromGroups();
+  }
+
+  function addColorGroupsFromInput() {
+    if (!modalNewColorGroupInput) return;
+    const raw = (modalNewColorGroupInput.value || '').trim();
+    if (!raw) {
+      modalNewColorGroupInput.focus();
+      return;
+    }
+    raw
+      .split(',')
+      .map((c) => c.trim())
+      .filter(Boolean)
+      .forEach((colorName) => {
+        if (!modalColorGroups.some((g) => g.color.toLowerCase() === colorName.toLowerCase())) {
+          modalColorGroups.push({ color: colorName, sizes: [] });
+        }
+      });
+    modalNewColorGroupInput.value = '';
+    renderModalColorGroups();
+  }
+
+  function openNewOrderModal() {
+    activeEditOrderId = null;
+    if (dialogTitle) dialogTitle.textContent = 'New order';
+    if (modalSku) modalSku.value = '';
+    if (modalProduct) modalProduct.value = '';
+    if (modalWeightPc) modalWeightPc.value = '3.5';
+    if (modalOrderDate) modalOrderDate.value = new Date().toISOString().slice(0, 10);
+    if (modalManufacturer && manufacturersData.length > 0) {
+      modalManufacturer.value = manufacturersData[0].name;
+    }
+    modalMetals = ['925 Sterling Silver'];
+    modalColorGroups = [
+      {
+        color: 'Silver',
+        sizes: [
+          { size: '30', ordered: 50, delivered: 0 },
+          { size: '32', ordered: 50, delivered: 0 },
+        ],
+      },
+    ];
+    if (modalImageInput) modalImageInput.value = '';
+    renderChipList(modalMetalChips, modalMetals, 'metal');
+    renderModalColorGroups();
+    setModalImage('', '');
+    if (dialog) dialog.showModal();
+  }
+
+  function openEditOrderModal(order) {
+    activeEditOrderId = order.id;
+    if (dialogTitle) dialogTitle.textContent = 'Edit order';
+    if (modalSku) modalSku.value = order.sku || '';
+    if (modalProduct) modalProduct.value = order.product || '';
+    const avgWt =
+      Number(order.weight_per_pc) > 0
+        ? Number(order.weight_per_pc)
+        : Number(order.total_pcs) > 0
+          ? Number(order.total_weight) / Number(order.total_pcs)
+          : 3.5;
+    if (modalWeightPc) modalWeightPc.value = avgWt.toFixed(1);
+    if (modalOrderDate) modalOrderDate.value = order.order_date || new Date().toISOString().slice(0, 10);
+    if (modalManufacturer && order.manufacturer) modalManufacturer.value = order.manufacturer;
+
+    modalMetals = order.metal
+      ? order.metal.split(',').map((m) => m.trim()).filter(Boolean)
+      : ['925 Sterling Silver'];
+
+    const groupMap = new Map();
+    const existingVariants = Array.isArray(order.variants) ? order.variants : [];
+    existingVariants.forEach((v) => {
+      const c = v.color || 'Silver';
+      if (!groupMap.has(c)) groupMap.set(c, []);
+      groupMap.get(c).push({
+        size: v.size || 'Standard',
+        ordered: Number(v.ordered) || 0,
+        delivered: Number(v.delivered) || 0,
+      });
+    });
+    modalColorGroups = Array.from(groupMap.entries()).map(([color, sizes]) => ({ color, sizes }));
+
+    if (modalImageInput) modalImageInput.value = '';
+    renderChipList(modalMetalChips, modalMetals, 'metal');
+    renderModalColorGroups();
+    setModalImage(order.image_url || '', order.image_url ? `${order.sku.toLowerCase()}.jpg` : '');
+    if (dialog) dialog.showModal();
+  }
+
+  // ---- Delivery & History Modals ----
+  function createBillChip(entry) {
+    const wrap = document.createElement('div');
+    wrap.className = 'inline-flex items-center gap-xs pl-md pr-xs py-xs rounded-pill bg-surface border border-border-subtle font-label text-label-sm text-on-surface shrink-0';
+    wrap.appendChild(createIconSpan('receipt_long', 'text-[14px] text-primary'));
+
+    const name = document.createElement('span');
+    name.className = 'font-mono text-mono-sm text-on-surface';
+    name.textContent = entry.bill;
+    wrap.appendChild(name);
+
+    const dlBtn = document.createElement('button');
+    dlBtn.type = 'button';
+    dlBtn.className = 'w-6 h-6 rounded-full bg-surface-muted text-on-surface-variant inline-flex items-center justify-center hover:bg-nav-hover hover:text-primary transition-colors duration-state-change';
+    dlBtn.setAttribute('aria-label', `Download ${entry.bill}`);
+    dlBtn.title = `Download ${entry.bill}`;
+    dlBtn.appendChild(createIconSpan('download', 'text-[14px]'));
+    dlBtn.addEventListener('click', () => {
+      const targetUrl = safeUrl(entry.bill_url || '');
+      if (targetUrl) {
+        window.open(targetUrl, '_blank', 'noopener,noreferrer');
+      }
+      showToast('Successfully downloaded');
+    });
+    wrap.appendChild(dlBtn);
+    return wrap;
+  }
+
+  function renderDeliveryLogEntries(container, entries) {
+    if (!container) return;
+    clearEl(container);
+    if (!Array.isArray(entries) || entries.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'rounded-md border border-dashed border-border-subtle bg-surface-computed p-md text-center font-body text-body-sm text-on-surface-variant';
+      empty.textContent = 'No deliveries logged yet.';
+      container.appendChild(empty);
+      return;
+    }
+
+    entries.slice().reverse().forEach((entry) => {
+      const item = document.createElement('div');
+      item.className = 'rounded-md border border-divider bg-surface-computed px-md py-sm flex flex-wrap items-center justify-between gap-sm';
+
+      const left = document.createElement('div');
+      left.className = 'flex flex-col gap-xs min-w-0';
+
+      const topLine = document.createElement('div');
+      topLine.className = 'flex flex-wrap items-center gap-sm font-body text-body-sm text-on-surface tabular-nums';
+
+      const dateSpan = document.createElement('span');
+      dateSpan.className = 'font-medium';
+      dateSpan.textContent = formatDisplayDate(entry.date);
+      const sep1 = document.createElement('span');
+      sep1.textContent = '·';
+      const pcsSpan = document.createElement('span');
+      pcsSpan.className = 'text-positive font-medium';
+      pcsSpan.textContent = `+${entry.pcs} pcs`;
+      const sep2 = document.createElement('span');
+      sep2.textContent = '·';
+      const wtSpan = document.createElement('span');
+      wtSpan.textContent = `${(parseFloat(entry.weight) || 0).toFixed(1)} g`;
+
+      topLine.appendChild(dateSpan);
+      topLine.appendChild(sep1);
+      topLine.appendChild(pcsSpan);
+      topLine.appendChild(sep2);
+      topLine.appendChild(wtSpan);
+      left.appendChild(topLine);
+
+      if (entry.note) {
+        const noteEl = document.createElement('span');
+        noteEl.className = 'font-label text-label-sm text-on-surface-variant truncate';
+        noteEl.textContent = entry.note;
+        left.appendChild(noteEl);
+      }
+
+      item.appendChild(left);
+      if (entry.bill) item.appendChild(createBillChip(entry));
+      container.appendChild(item);
+    });
+  }
+
+  function updateDeliveryProgressUI(order, variants) {
+    const entries = Array.isArray(order.delivery_logs) ? order.delivery_logs : [];
+    const totalPcs = variants.reduce((s, v) => s + (parseInt(v.ordered, 10) || 0), 0) || Number(order.total_pcs) || 0;
+    const deliveredPcs = variants.reduce((s, v) => s + (parseInt(v.delivered, 10) || 0), 0);
+    const totalWeight = Number(order.total_weight) || 0;
+    const deliveredWeight = entries.reduce((sum, e) => sum + (parseFloat(e.weight) || 0), 0);
+
+    const pcsPct = totalPcs > 0 ? Math.min(100, Math.round((deliveredPcs / totalPcs) * 100)) : 0;
+    const remPcs = Math.max(0, totalPcs - deliveredPcs);
+    if (deliveryPcsSummary) deliveryPcsSummary.textContent = `${deliveredPcs} / ${totalPcs} pcs`;
+    if (deliveryPcsBar) deliveryPcsBar.style.width = `${pcsPct}%`;
+    if (deliveryPcsRemaining) deliveryPcsRemaining.textContent = remPcs === 0 ? 'All pieces delivered' : `${remPcs} pcs remaining`;
+    if (deliveryVariantTotals) deliveryVariantTotals.textContent = `${deliveredPcs} / ${totalPcs} pcs delivered`;
+
+    const weightPct = totalWeight > 0 ? Math.min(100, Math.round((deliveredWeight / totalWeight) * 100)) : 0;
+    const remWeight = Math.max(0, totalWeight - deliveredWeight);
+    if (deliveryWeightSummary) deliveryWeightSummary.textContent = `${deliveredWeight.toFixed(1)} / ${totalWeight.toFixed(1)} g`;
+    if (deliveryWeightBar) deliveryWeightBar.style.width = `${weightPct}%`;
+    if (deliveryWeightRemaining) deliveryWeightRemaining.textContent = remWeight <= 0 ? 'Target weight completed' : `${remWeight.toFixed(1)} g remaining`;
+  }
+
+  function renderDeliveryVariants(order, variants) {
+    if (!deliveryVariantList) return;
+    clearEl(deliveryVariantList);
+    variants.forEach((v) => {
+      const item = document.createElement('div');
+      item.className = 'px-md py-sm flex flex-wrap items-center justify-between gap-sm bg-surface-computed';
+
+      const left = document.createElement('div');
+      left.className = 'flex items-center gap-sm min-w-0';
+      const badge = document.createElement('span');
+      badge.className = 'inline-flex items-center px-sm py-xs rounded-sm bg-surface border border-border-subtle font-label text-label-sm text-on-surface';
+      badge.textContent = `${v.color} · ${v.size}`;
+      const orderedMeta = document.createElement('span');
+      orderedMeta.className = 'font-body text-body-sm text-on-surface-variant tabular-nums';
+      orderedMeta.textContent = `Ordered: ${v.ordered} pcs`;
+      left.appendChild(badge);
+      left.appendChild(orderedMeta);
+
+      const right = document.createElement('div');
+      right.className = 'flex items-center gap-sm';
+      const inputLabel = document.createElement('label');
+      inputLabel.className = 'inline-flex items-center gap-xs font-label text-label-sm text-on-surface-variant';
+      inputLabel.textContent = 'Delivered';
+
+      const input = document.createElement('input');
+      input.type = 'number';
+      input.min = '0';
+      input.max = String(v.ordered);
+      input.value = String(v.delivered);
+      input.className = 'w-20 h-8 rounded-sm border border-border-subtle bg-surface px-sm font-body text-body-sm text-on-surface tabular-nums text-right focus:border-primary focus:ring-2 focus:ring-primary/20';
+
+      const remTag = document.createElement('span');
+      const updateRemTag = () => {
+        const rem = Math.max(0, v.ordered - v.delivered);
+        remTag.className = rem === 0
+          ? 'font-label text-label-sm text-positive tabular-nums w-20 text-right'
+          : 'font-label text-label-sm text-on-surface-variant tabular-nums w-20 text-right';
+        remTag.textContent = rem === 0 ? 'Complete' : `${rem} left`;
+      };
+      updateRemTag();
+
+      input.addEventListener('input', () => {
+        v.delivered = Math.max(0, parseInt(input.value, 10) || 0);
+        updateRemTag();
+        updateDeliveryProgressUI(order, variants);
+      });
+
+      inputLabel.appendChild(input);
+      right.appendChild(inputLabel);
+      right.appendChild(remTag);
+      item.appendChild(left);
+      item.appendChild(right);
+      deliveryVariantList.appendChild(item);
+    });
+  }
+
+  function openDeliveryModal(order) {
+    activeDeliveryOrder = order;
+    draftDeliveryVariants = (Array.isArray(order.variants) ? order.variants : []).map((v) => ({ ...v }));
+    uploadedBillName = '';
+    uploadedBillUrl = '';
+    if (deliveryBillInput) deliveryBillInput.value = '';
+    if (deliveryBillName) deliveryBillName.textContent = 'Upload manufacturer bill';
+    if (deliveryPcsInput) deliveryPcsInput.value = '';
+    if (deliveryWeightInput) deliveryWeightInput.value = '';
+    if (deliveryNoteInput) deliveryNoteInput.value = '';
+    if (deliveryDateInput) deliveryDateInput.value = new Date().toISOString().slice(0, 10);
+
+    const entries = Array.isArray(order.delivery_logs) ? order.delivery_logs : [];
+    if (deliveryDialogSubtitle) deliveryDialogSubtitle.textContent = `${order.sku} · ${order.product} · ${order.manufacturer}`;
+    if (deliveryModalStatusBadge) {
+      deliveryModalStatusBadge.textContent = order.status;
+      deliveryModalStatusBadge.className = `inline-flex items-center px-md py-xs rounded-pill font-label text-label-sm ${STATUS_BADGE_MAP[order.status] || STATUS_BADGE_MAP.Ordered}`;
+    }
+    if (deliveryStatusSelect) {
+      deliveryStatusSelect.value =
+        order.status === 'Ordered' || order.status === 'Pending' ? 'Partial Delivered' : order.status;
+    }
+
+    renderDeliveryVariants(order, draftDeliveryVariants);
+    updateDeliveryProgressUI(order, draftDeliveryVariants);
+    if (deliveryHistoryCount) deliveryHistoryCount.textContent = `${entries.length} ${entries.length === 1 ? 'entry' : 'entries'}`;
+    renderDeliveryLogEntries(deliveryHistoryList, entries);
+    if (deliveryDialog) deliveryDialog.showModal();
+  }
+
+  function openHistoryModal(order) {
+    const entries = Array.isArray(order.delivery_logs) ? order.delivery_logs : [];
+    const variants = Array.isArray(order.variants) ? order.variants : [];
+    const deliveredPcs = variants.reduce((s, v) => s + (parseInt(v.delivered, 10) || 0), 0);
+    const deliveredWeight = entries.reduce((sum, e) => sum + (parseFloat(e.weight) || 0), 0);
+
+    if (historyDialogSubtitle) historyDialogSubtitle.textContent = `${order.sku} · ${order.product} · ${order.manufacturer}`;
+    if (historyModalStatusBadge) {
+      historyModalStatusBadge.textContent = order.status;
+      historyModalStatusBadge.className = `inline-flex items-center px-md py-xs rounded-pill font-label text-label-sm ${STATUS_BADGE_MAP[order.status] || STATUS_BADGE_MAP.Ordered}`;
+    }
+    if (historySummaryBar) {
+      clearEl(historySummaryBar);
+      const mkStat = (label, boldText, extraCls) => {
+        const sp = document.createElement('span');
+        sp.textContent = label;
+        const st = document.createElement('strong');
+        if (extraCls) st.className = extraCls;
+        st.textContent = boldText;
+        sp.appendChild(st);
+        return sp;
+      };
+      const ordSpan = mkStat('Ordered: ', `${order.total_pcs} pcs`);
+      ordSpan.appendChild(document.createTextNode(` (${Number(order.total_weight).toFixed(1)} g)`));
+      const delSpan = mkStat('Delivered: ', `${deliveredPcs} pcs`, 'text-positive');
+      delSpan.appendChild(document.createTextNode(` (${deliveredWeight.toFixed(1)} g)`));
+      const billSpan = mkStat('Bills: ', String(entries.length));
+      historySummaryBar.appendChild(ordSpan);
+      historySummaryBar.appendChild(delSpan);
+      historySummaryBar.appendChild(billSpan);
+    }
+
+    renderDeliveryLogEntries(historyTimelineList, entries);
+    if (historyDialog) historyDialog.showModal();
+  }
+
+  // ---- A4 Landscape Order Sheet ----
+  function buildOrderSheetTable(order) {
+    const wtPerPc =
+      Number(order.weight_per_pc) > 0
+        ? Number(order.weight_per_pc)
+        : Number(order.total_pcs) > 0
+          ? Number(order.total_weight) / Number(order.total_pcs)
+          : 0;
+    const variants = Array.isArray(order.variants) && order.variants.length > 0
+      ? order.variants
+      : [{ color: order.color || 'Silver', size: order.sizes || 'Standard', ordered: order.total_pcs, weightPp: wtPerPc }];
+
+    const colorGroups = [];
+    const groupMap = new Map();
+    variants.forEach((v) => {
+      const key = String(v.color || 'Silver').toUpperCase();
+      if (!groupMap.has(key)) {
+        const g = { color: key, items: [] };
+        groupMap.set(key, g);
+        colorGroups.push(g);
+      }
+      groupMap.get(key).items.push(v);
+    });
+
+    const totalDataRows = variants.length + 1;
+    const grandTotal = colorGroups.reduce(
+      (sum, g) => sum + g.items.reduce((s, it) => s + (parseInt(it.ordered, 10) || 0) * (it.weightPp !== undefined ? parseFloat(it.weightPp) : wtPerPc), 0),
+      0
+    );
+
+    const page = document.createElement('div');
+    page.className = 'bg-[#FFFFFF] border border-[#000000]/25 p-5 shadow-sm';
+
+    const meta = document.createElement('div');
+    meta.className = 'flex flex-wrap items-center justify-between gap-sm mb-3 text-[12px] font-label text-on-surface-variant tabular-nums';
+    const metaLeft = document.createElement('span');
+    const skuStrong = document.createElement('strong');
+    skuStrong.className = 'text-on-surface';
+    skuStrong.textContent = order.sku;
+    metaLeft.appendChild(skuStrong);
+    metaLeft.appendChild(document.createTextNode(` · ${order.product}`));
+    const metaRight = document.createElement('span');
+    metaRight.appendChild(document.createTextNode('Manufacturer: '));
+    const mfrStrong = document.createElement('strong');
+    mfrStrong.className = 'text-on-surface';
+    mfrStrong.textContent = order.manufacturer;
+    metaRight.appendChild(mfrStrong);
+    metaRight.appendChild(document.createTextNode(' · A4 Landscape'));
+    meta.appendChild(metaLeft);
+    meta.appendChild(metaRight);
+    page.appendChild(meta);
+
+    const table = document.createElement('table');
+    table.className = 'w-full border-collapse text-center text-[13px] text-[#000000] tabular-nums';
+    table.style.border = '1px solid #000000';
+
+    const thead = document.createElement('thead');
+    const headRow = document.createElement('tr');
+    headRow.style.backgroundColor = '#FFFF00';
+    headRow.style.color = '#000000';
+    headRow.style.fontWeight = '700';
+    ['IMAGE', 'COLOR', 'SIZE', 'PIECE', 'APX WEIGHT PP', 'APX TOTAL WEIGHT', 'TOTAL'].forEach((label, idx) => {
+      const th = document.createElement('th');
+      th.style.border = '1px solid #000000';
+      th.style.padding = '6px 10px';
+      if (idx === 0) th.style.width = '130px';
+      th.textContent = label;
+      headRow.appendChild(th);
+    });
+    thead.appendChild(headRow);
+    table.appendChild(thead);
+
+    const tbody = document.createElement('tbody');
+    let renderedImageCell = false;
+    let renderedGrandTotalCell = false;
+    const imgSrc = safeUrl(order.image_url);
+
+    colorGroups.forEach((group) => {
+      const groupRows = group.items.length;
+      const groupWpp =
+        group.items[0] && group.items[0].weightPp !== undefined
+          ? parseFloat(group.items[0].weightPp)
+          : wtPerPc;
+      const groupWeight = group.items.reduce(
+        (s, it) => s + (parseInt(it.ordered, 10) || 0) * (it.weightPp !== undefined ? parseFloat(it.weightPp) : wtPerPc),
+        0
+      );
+
+      group.items.forEach((item, itemIdx) => {
+        const tr = document.createElement('tr');
+        if (!renderedImageCell) {
+          const tdImg = document.createElement('td');
+          tdImg.rowSpan = totalDataRows;
+          tdImg.style.border = '1px solid #000000';
+          tdImg.style.padding = '4px';
+          tdImg.style.verticalAlign = 'middle';
+          if (imgSrc) {
+            const im = document.createElement('img');
+            im.src = imgSrc;
+            im.alt = order.product;
+            im.style.width = '112px';
+            im.style.height = '112px';
+            im.style.objectFit = 'cover';
+            im.style.display = 'block';
+            im.style.margin = '0 auto';
+            tdImg.appendChild(im);
+          } else {
+            const noImg = document.createElement('div');
+            noImg.style.width = '112px';
+            noImg.style.height = '112px';
+            noImg.style.display = 'flex';
+            noImg.style.alignItems = 'center';
+            noImg.style.justifyContent = 'center';
+            noImg.style.margin = '0 auto';
+            noImg.style.background = '#EEE8DD';
+            noImg.style.color = '#646882';
+            noImg.style.fontSize = '11px';
+            noImg.textContent = 'NO IMAGE';
+            tdImg.appendChild(noImg);
+          }
+          tr.appendChild(tdImg);
+          renderedImageCell = true;
+        }
+
+        if (itemIdx === 0) {
+          const tdColor = document.createElement('td');
+          tdColor.rowSpan = groupRows;
+          tdColor.style.border = '1px solid #000000';
+          tdColor.style.padding = '5px 10px';
+          tdColor.style.verticalAlign = 'middle';
+          tdColor.textContent = group.color;
+          tr.appendChild(tdColor);
+        }
+
+        const tdSize = document.createElement('td');
+        tdSize.style.border = '1px solid #000000';
+        tdSize.style.padding = '4px 10px';
+        tdSize.textContent = item.size;
+        tr.appendChild(tdSize);
+
+        const tdPiece = document.createElement('td');
+        tdPiece.style.border = '1px solid #000000';
+        tdPiece.style.padding = '4px 10px';
+        tdPiece.textContent = String(item.ordered);
+        tr.appendChild(tdPiece);
+
+        if (itemIdx === 0) {
+          const tdWpp = document.createElement('td');
+          tdWpp.rowSpan = groupRows;
+          tdWpp.style.border = '1px solid #000000';
+          tdWpp.style.padding = '5px 10px';
+          tdWpp.style.verticalAlign = 'middle';
+          tdWpp.textContent = groupWpp.toFixed(1);
+          tr.appendChild(tdWpp);
+
+          const tdTotalW = document.createElement('td');
+          tdTotalW.rowSpan = groupRows;
+          tdTotalW.style.border = '1px solid #000000';
+          tdTotalW.style.padding = '5px 10px';
+          tdTotalW.style.verticalAlign = 'middle';
+          tdTotalW.textContent = groupWeight.toFixed(1);
+          tr.appendChild(tdTotalW);
+        }
+
+        if (!renderedGrandTotalCell) {
+          const tdGrand = document.createElement('td');
+          tdGrand.rowSpan = totalDataRows;
+          tdGrand.style.border = '1px solid #000000';
+          tdGrand.style.padding = '5px 10px';
+          tdGrand.style.verticalAlign = 'middle';
+          tdGrand.style.fontWeight = '600';
+          tdGrand.textContent = grandTotal.toFixed(1);
+          tr.appendChild(tdGrand);
+          renderedGrandTotalCell = true;
+        }
+        tbody.appendChild(tr);
+      });
+    });
+
+    const blankRow = document.createElement('tr');
+    blankRow.style.height = '26px';
+    for (let i = 0; i < 5; i++) {
+      const td = document.createElement('td');
+      td.style.border = '1px solid #000000';
+      blankRow.appendChild(td);
+    }
+    tbody.appendChild(blankRow);
+    table.appendChild(tbody);
+    page.appendChild(table);
+    return page;
+  }
+
+  // ---- WhatsApp Dispatch ----
+  function buildWhatsappOrderText(selectedOrders, karigarName) {
+    const mfrs = [...new Set(selectedOrders.map((o) => o.manufacturer).filter(Boolean))];
+    const targetName = karigarName || (mfrs.length === 1 ? mfrs[0] : 'Team');
+    const itemLines = selectedOrders.map((o, idx) => {
+      const items = Array.isArray(o.variants) ? o.variants : [];
+      const breakdown = items.map((it) => `${it.color} (${it.size}: ${it.ordered} pcs)`).join(', ');
+      return `${idx + 1}. ${o.sku} · ${o.product} — ${o.total_pcs} pcs (~${Number(o.total_weight).toFixed(1)} g)${breakdown ? `\n   ${breakdown}` : ''}`;
+    });
+    const grandPcs = selectedOrders.reduce((s, o) => s + (Number(o.total_pcs) || 0), 0);
+    const grandWt = selectedOrders.reduce((s, o) => s + (Number(o.total_weight) || 0), 0);
+    return `Hello ${targetName},\n\nPlease find attached the A4 Order Sheet PDF from The Velvet Box:\n\n${itemLines.join('\n')}\n\nTotal: ${grandPcs} pcs · ~${grandWt.toFixed(1)} g (925 Sterling Silver)\nPlease confirm production timeline.`;
+  }
+
+  function renderKarigarSelector() {
+    if (!karigarSelectorGrid) return;
+    clearEl(karigarSelectorGrid);
+    manufacturersData.forEach((k) => {
+      const isSelected = Boolean(selectedKarigar && selectedKarigar.id === k.id);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = isSelected
+        ? 'text-left rounded-md bg-status-delivered-bg/60 border-2 border-whatsapp-green px-md py-sm flex items-center justify-between gap-sm transition-colors duration-state-change'
+        : 'text-left rounded-md bg-surface border border-border-subtle px-md py-sm flex items-center justify-between gap-sm hover:bg-surface-hover transition-colors duration-state-change';
+
+      const inner = document.createElement('div');
+      inner.className = 'flex items-center gap-sm min-w-0';
+
+      const initBadge = document.createElement('span');
+      initBadge.className = `w-8 h-8 rounded-full ${isSelected ? 'bg-whatsapp-green text-surface' : 'bg-surface-muted text-on-surface'} font-title text-title-sm inline-flex items-center justify-center shrink-0`;
+      initBadge.textContent = (k.name || 'K').charAt(0).toUpperCase();
+
+      const meta = document.createElement('div');
+      meta.className = 'flex flex-col min-w-0';
+      const nameEl = document.createElement('span');
+      nameEl.setAttribute('data-design-text-token', 'label-md');
+      nameEl.className = 'font-label text-label-md text-on-surface truncate';
+      nameEl.textContent = k.name;
+      const phoneEl = document.createElement('span');
+      phoneEl.setAttribute('data-design-text-token', 'label-sm');
+      phoneEl.className = 'font-label text-label-sm text-on-surface-variant tabular-nums truncate';
+      phoneEl.textContent = k.phone;
+      meta.appendChild(nameEl);
+      meta.appendChild(phoneEl);
+
+      inner.appendChild(initBadge);
+      inner.appendChild(meta);
+
+      const checkIcon = createIconSpan(
+        isSelected ? 'check_circle' : 'radio_button_unchecked',
+        `text-[18px] ${isSelected ? 'text-whatsapp-green' : 'text-border-subtle'} shrink-0`
+      );
+
+      btn.appendChild(inner);
+      btn.appendChild(checkIcon);
+      btn.addEventListener('click', () => {
+        selectedKarigar = k;
+        if (selectedKarigarHint) {
+          selectedKarigarHint.textContent = `Sending to ${k.name} (${k.phone})`;
+          selectedKarigarHint.className = 'font-label text-label-sm text-whatsapp-green';
+        }
+        if (whatsappSheetMessage) {
+          whatsappSheetMessage.value = buildWhatsappOrderText(currentWhatsappOrders, k.name);
+        }
+        renderKarigarSelector();
+      });
+      karigarSelectorGrid.appendChild(btn);
+    });
+  }
+
+  // ---- Inline Dashboard ----
+  function renderInlineDashboard() {
+    const pending = ordersData.filter((o) => o.status === 'Pending');
+    const ordered = ordersData.filter((o) => o.status === 'Ordered');
+    const partial = ordersData.filter((o) => o.status === 'Partial Delivered');
+    const openOrders = ordersData.filter((o) => o.status !== 'Full Delivered');
+
+    const pendingPcs = pending.reduce((s, o) => s + (Number(o.total_pcs) || 0), 0);
+    const orderedPcs = ordered.reduce((s, o) => s + (Number(o.total_pcs) || 0), 0);
+    const orderedWt = ordered.reduce((s, o) => s + (Number(o.total_weight) || 0), 0);
+    const partialDelPcs = partial.reduce((s, o) => s + (Number(o.delivered_pcs) || 0), 0);
+    const partialTotPcs = partial.reduce((s, o) => s + (Number(o.total_pcs) || 0), 0);
+    const totalWt = ordersData.reduce((s, o) => s + (Number(o.total_weight) || 0), 0);
+    const openWt = openOrders.reduce((s, o) => s + (Number(o.total_weight) || 0), 0);
+    const totalPcs = ordersData.reduce((s, o) => s + (Number(o.total_pcs) || 0), 0);
+
+    const setText = (id, text) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
+    };
+    setText('inlineDashPendingCount', String(pending.length));
+    setText('inlineDashPendingSub', `${pendingPcs} pcs awaiting WhatsApp`);
+    setText('inlineDashOrderedCount', String(ordered.length));
+    setText('inlineDashOrderedSub', `${orderedPcs} pcs · ${orderedWt.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} g`);
+    setText('inlineDashPartialCount', String(partial.length));
+    setText('inlineDashPartialSub', `${partialDelPcs} / ${partialTotPcs} pcs delivered`);
+    setText('inlineDashTotalWeight', `${totalWt.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} g`);
+    setText('inlineDashTotalWeightSub', `${openWt.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} g open · ${totalPcs} pcs`);
+
+    const recentEl = document.getElementById('inlineDashRecentOrders');
+    if (recentEl) {
+      clearEl(recentEl);
+      ordersData.slice(0, 4).forEach((o) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'w-full text-left rounded-md bg-surface border border-divider/80 shadow-[0_2px_10px_rgba(30,20,60,0.04)] px-lg py-md flex items-center justify-between gap-md hover:bg-surface-hover transition-colors duration-state-change';
+
+        const left = document.createElement('div');
+        left.className = 'flex flex-col gap-xs min-w-0';
+        const top = document.createElement('div');
+        top.className = 'flex items-center gap-sm';
+        const sku = document.createElement('span');
+        sku.setAttribute('data-design-text-token', 'title-sm');
+        sku.className = 'font-title text-title-sm text-on-surface tabular-nums';
+        sku.textContent = o.sku;
+        const prod = document.createElement('span');
+        prod.setAttribute('data-design-text-token', 'body-md');
+        prod.className = 'font-body text-body-md text-on-surface truncate';
+        prod.textContent = o.product;
+        top.appendChild(sku);
+        top.appendChild(prod);
+        const sub = document.createElement('span');
+        sub.setAttribute('data-design-text-token', 'label-md');
+        sub.className = 'font-label text-label-md text-on-surface-variant truncate';
+        sub.textContent = `${o.manufacturer} · ${o.total_pcs} pcs`;
+        left.appendChild(top);
+        left.appendChild(sub);
+
+        const badge = document.createElement('span');
+        badge.setAttribute('role', 'status');
+        badge.className = `inline-flex items-center px-md py-xs rounded-pill ${STATUS_BADGE_MAP[o.status] || STATUS_BADGE_MAP.Ordered} whitespace-nowrap shrink-0`;
+        const bText = document.createElement('span');
+        bText.setAttribute('data-design-text-token', 'label-sm');
+        bText.className = 'font-label text-label-sm';
+        bText.textContent = o.status;
+        badge.appendChild(bText);
+
+        btn.appendChild(left);
+        btn.appendChild(badge);
+        btn.addEventListener('click', () => switchToOrders(o.status, false));
+        recentEl.appendChild(btn);
+      });
+    }
+
+    const batchesEl = document.getElementById('inlineDashRecentBatches');
+    if (batchesEl) {
+      const icons = ['inventory_2', 'diamond', 'scale', 'check_circle'];
+      clearEl(batchesEl);
+      ordersData.slice(0, 4).forEach((o, idx) => {
+        const row = document.createElement('div');
+        row.className = 'rounded-md bg-surface border border-divider/80 shadow-[0_2px_10px_rgba(30,20,60,0.04)] px-lg py-md flex items-center justify-between gap-md hover:bg-surface-hover transition-colors duration-state-change';
+
+        const left = document.createElement('div');
+        left.className = 'flex items-center gap-md min-w-0';
+        const iconWrap = document.createElement('span');
+        iconWrap.className = 'w-9 h-9 rounded-sm bg-status-delivered-bg text-positive inline-flex items-center justify-center shrink-0';
+        iconWrap.setAttribute('aria-hidden', 'true');
+        iconWrap.appendChild(createIconSpan(icons[idx % icons.length], 'text-[18px]'));
+
+        const info = document.createElement('div');
+        info.className = 'flex flex-col gap-xs min-w-0';
+        const prod = document.createElement('span');
+        prod.setAttribute('data-design-text-token', 'title-sm');
+        prod.className = 'font-title text-title-sm text-on-surface truncate';
+        prod.textContent = o.product;
+        const sub = document.createElement('span');
+        sub.setAttribute('data-design-text-token', 'label-md');
+        sub.className = 'font-label text-label-md text-on-surface-variant truncate';
+        sub.textContent = `${o.total_pcs} pcs · ${o.manufacturer}`;
+        info.appendChild(prod);
+        info.appendChild(sub);
+        left.appendChild(iconWrap);
+        left.appendChild(info);
+
+        const wt = document.createElement('span');
+        wt.setAttribute('data-design-text-token', 'title-sm');
+        wt.className = 'font-title text-title-sm text-positive tabular-nums shrink-0';
+        wt.textContent = `${Number(o.total_weight).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} g`;
+
+        row.appendChild(left);
+        row.appendChild(wt);
+        batchesEl.appendChild(row);
+      });
+    }
+  }
+
+  // ---- Manufacturers (Karigar Hub) ----
+  function syncManufacturerSelects() {
+    if (manufacturerFilter) {
+      const prev = manufacturerFilter.value || 'all';
+      clearEl(manufacturerFilter);
+      const allOpt = document.createElement('option');
+      allOpt.value = 'all';
+      allOpt.textContent = 'All manufacturers';
+      manufacturerFilter.appendChild(allOpt);
+      manufacturersData.forEach((k) => {
+        const opt = document.createElement('option');
+        opt.value = k.name;
+        opt.textContent = k.name;
+        manufacturerFilter.appendChild(opt);
+      });
+      if ([...manufacturerFilter.options].some((o) => o.value === prev)) {
+        manufacturerFilter.value = prev;
+      }
+    }
+    if (modalManufacturer) {
+      const prevModal = modalManufacturer.value;
+      clearEl(modalManufacturer);
+      manufacturersData.forEach((k) => {
+        const opt = document.createElement('option');
+        opt.value = k.name;
+        opt.textContent = k.name;
+        modalManufacturer.appendChild(opt);
+      });
+      if ([...modalManufacturer.options].some((o) => o.value === prevModal)) {
+        modalManufacturer.value = prevModal;
+      }
+    }
+  }
+
+  function openManufacturerModal(mfr) {
+    editingManufacturerId = mfr ? mfr.id : null;
+    if (mfr) {
+      if (manufacturerDialogTitle) manufacturerDialogTitle.textContent = 'Edit manufacturer profile';
+      if (mfrNameInput) mfrNameInput.value = mfr.name || '';
+      if (mfrPhoneInput) mfrPhoneInput.value = mfr.phone || '';
+      if (mfrLocationInput) mfrLocationInput.value = mfr.location || '';
+      if (mfrSpecialtyInput) mfrSpecialtyInput.value = mfr.specialty || '';
+    } else {
+      if (manufacturerDialogTitle) manufacturerDialogTitle.textContent = 'Add manufacturer';
+      if (mfrNameInput) mfrNameInput.value = '';
+      if (mfrPhoneInput) mfrPhoneInput.value = '';
+      if (mfrLocationInput) mfrLocationInput.value = '';
+      if (mfrSpecialtyInput) mfrSpecialtyInput.value = '';
+    }
+    if (manufacturerDialog) manufacturerDialog.showModal();
+  }
+
+  function renderManufacturersList() {
+    if (!manufacturersList) return;
+    clearEl(manufacturersList);
+    manufacturersData.forEach((k) => {
+      const row = document.createElement('div');
+      row.className = 'rounded-md bg-surface border border-divider/80 shadow-[0_2px_12px_rgba(30,20,60,0.04)] px-xl py-lg flex flex-wrap items-center justify-between gap-lg hover:bg-surface-hover transition-colors duration-state-change';
+
+      const info = document.createElement('div');
+      info.className = 'flex flex-col gap-xs min-w-[220px]';
+      const nameEl = document.createElement('span');
+      nameEl.setAttribute('data-design-text-token', 'title-sm');
+      nameEl.className = 'font-title text-title-sm text-on-surface';
+      nameEl.textContent = k.name;
+      const phoneEl = document.createElement('span');
+      phoneEl.setAttribute('data-design-text-token', 'mono-sm');
+      phoneEl.className = 'font-mono text-mono-sm text-on-surface-variant tabular-nums';
+      phoneEl.textContent = k.phone;
+      info.appendChild(nameEl);
+      info.appendChild(phoneEl);
+      if (k.location) {
+        const locWrap = document.createElement('span');
+        locWrap.className = 'inline-flex items-center gap-xs font-label text-label-sm text-on-surface-variant';
+        locWrap.appendChild(createIconSpan('location_on', 'text-[14px] text-primary'));
+        const locText = document.createElement('span');
+        locText.textContent = k.location;
+        locWrap.appendChild(locText);
+        info.appendChild(locWrap);
+      }
+
+      const specEl = document.createElement('p');
+      specEl.setAttribute('data-design-text-token', 'body-sm');
+      specEl.className = 'font-body text-body-sm text-on-surface-variant flex-1 min-w-[220px]';
+      specEl.textContent = k.specialty || '925 Sterling Silver manufacturer';
+
+      const actions = document.createElement('div');
+      actions.className = 'flex items-center gap-sm shrink-0';
+
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-muted text-on-surface-variant hover:bg-nav-hover hover:text-primary transition-colors duration-state-change';
+      editBtn.setAttribute('aria-label', `Edit ${k.name}`);
+      editBtn.appendChild(createIconSpan('edit', 'text-[16px]'));
+      editBtn.addEventListener('click', () => openManufacturerModal(k));
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-muted text-on-surface-variant hover:bg-negative/10 hover:text-negative transition-colors duration-state-change';
+      delBtn.setAttribute('aria-label', `Delete ${k.name}`);
+      delBtn.appendChild(createIconSpan('delete', 'text-[16px]'));
+      delBtn.addEventListener('click', async () => {
+        try {
+          await apiFetch(`/api/manufacturers/${encodeURIComponent(k.id)}`, { method: 'DELETE' });
+          await refreshManufacturers();
+          showToast(`Removed ${k.name}`);
+        } catch (err) {
+          showToast(err.message || 'Could not remove manufacturer');
+        }
+      });
+
+      actions.appendChild(editBtn);
+      actions.appendChild(delBtn);
+
+      row.appendChild(info);
+      row.appendChild(specEl);
+      row.appendChild(actions);
+      manufacturersList.appendChild(row);
+    });
+  }
+
+  // ---- Navigation ----
+  const activeNavClass = 'px-lg py-sm rounded-pill bg-nav-hover text-primary-hover font-semibold whitespace-nowrap transition-colors duration-state-change';
+  const inactiveNavClass = 'px-lg py-sm rounded-pill text-on-surface-variant hover:bg-nav-hover whitespace-nowrap transition-colors duration-state-change';
+
+  function setActiveNav(target) {
+    [navDashboardLink, navOrdersLink, navManufacturersLink].forEach((link) => {
+      if (!link) return;
+      if (link === target) {
+        link.className = activeNavClass;
+        link.setAttribute('aria-current', 'page');
+      } else {
+        link.className = inactiveNavClass;
+        link.removeAttribute('aria-current');
+      }
+    });
+  }
+
+  function hideAllViews() {
+    if (ordersView) ordersView.classList.add('hidden');
+    if (dashboardView) {
+      dashboardView.classList.add('hidden');
+      dashboardView.classList.remove('flex');
+    }
+    if (manufacturersView) {
+      manufacturersView.classList.add('hidden');
+      manufacturersView.classList.remove('flex');
+    }
+  }
+
+  function switchToDashboard() {
+    renderInlineDashboard();
+    hideAllViews();
+    if (dashboardView) {
+      dashboardView.classList.remove('hidden');
+      dashboardView.classList.add('flex');
+    }
+    setActiveNav(navDashboardLink);
+  }
+
+  function switchToOrders(statusFilter, openNew) {
+    hideAllViews();
+    if (ordersView) ordersView.classList.remove('hidden');
+    setActiveNav(navOrdersLink);
+    if (statusFilter) {
+      const targetTab = statusTabs.find(
+        (t) => (t.dataset.statusTab || '').toLowerCase() === statusFilter.toLowerCase()
+      );
+      if (targetTab) targetTab.click();
+    }
+    if (openNew) openNewOrderModal();
+  }
+
+  function switchToManufacturers() {
+    renderManufacturersList();
+    hideAllViews();
+    if (manufacturersView) {
+      manufacturersView.classList.remove('hidden');
+      manufacturersView.classList.add('flex');
+    }
+    setActiveNav(navManufacturersLink);
+  }
+
+  // ---- Settings Modal (Users, Login/Switch, Activity Log) ----
+  function renderUsersList() {
+    if (!usersListEl) return;
+    clearEl(usersListEl);
+    if (usersCountBadge) {
+      usersCountBadge.textContent = `${usersData.length} ${usersData.length === 1 ? 'user' : 'users'}`;
+    }
+    usersData.forEach((u) => {
+      const isLogged = Boolean(currentUser && currentUser.email.toLowerCase() === u.email.toLowerCase());
+      const row = document.createElement('div');
+      row.className = 'rounded-md border border-divider bg-surface px-lg py-md flex flex-wrap items-center justify-between gap-md';
+
+      const left = document.createElement('div');
+      left.className = 'flex items-center gap-md min-w-0';
+      const av = document.createElement('div');
+      av.className = 'w-10 h-10 rounded-full bg-nav-hover text-primary font-title text-title-sm inline-flex items-center justify-center overflow-hidden shrink-0';
+      renderAvatarInto(av, u);
+
+      const meta = document.createElement('div');
+      meta.className = 'flex flex-col min-w-0';
+      const nameLine = document.createElement('div');
+      nameLine.className = 'flex items-center gap-sm';
+      const nSpan = document.createElement('span');
+      nSpan.className = 'font-title text-title-sm text-on-surface truncate';
+      nSpan.textContent = u.name;
+      nameLine.appendChild(nSpan);
+      if (isLogged) {
+        const badge = document.createElement('span');
+        badge.className = 'inline-flex items-center px-sm py-0.5 rounded-pill bg-status-delivered-bg text-status-delivered-text font-label text-label-sm';
+        badge.textContent = 'Active';
+        nameLine.appendChild(badge);
+      }
+      const eSpan = document.createElement('span');
+      eSpan.className = 'font-body text-body-sm text-on-surface-variant truncate';
+      eSpan.textContent = u.email;
+      meta.appendChild(nameLine);
+      meta.appendChild(eSpan);
+      left.appendChild(av);
+      left.appendChild(meta);
+
+      const actions = document.createElement('div');
+      actions.className = 'flex items-center gap-xs shrink-0';
+      if (!isLogged) {
+        const switchBtn = document.createElement('button');
+        switchBtn.type = 'button';
+        switchBtn.className = 'px-md py-xs rounded-full bg-surface-muted text-on-surface font-label text-label-sm hover:bg-nav-hover hover:text-primary transition-colors duration-state-change';
+        switchBtn.textContent = 'Login';
+        switchBtn.addEventListener('click', () => {
+          switchSettingsTab('login');
+          if (loginEmailInput) loginEmailInput.value = u.email;
+          if (loginPasswordInput) {
+            loginPasswordInput.value = '';
+            loginPasswordInput.focus();
+          }
+        });
+        actions.appendChild(switchBtn);
+      }
+      if (usersData.length > 1) {
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'w-8 h-8 rounded-full bg-surface-muted text-on-surface-variant inline-flex items-center justify-center hover:bg-negative/10 hover:text-negative transition-colors duration-state-change';
+        delBtn.setAttribute('aria-label', `Remove ${u.name}`);
+        delBtn.appendChild(createIconSpan('delete', 'text-[16px]'));
+        delBtn.addEventListener('click', async () => {
+          try {
+            await apiFetch(`/api/users/${encodeURIComponent(u.id)}`, { method: 'DELETE' });
+            await refreshUsers();
+            showToast(`Removed user ${u.name}`);
+            if (currentUser && currentUser.id === u.id) {
+              await handleSignOut('hero');
+            }
+          } catch (err) {
+            showToast(err.message || 'Could not remove user');
+          }
+        });
+        actions.appendChild(delBtn);
+      }
+
+      row.appendChild(left);
+      row.appendChild(actions);
+      usersListEl.appendChild(row);
+    });
+  }
+
+  function renderActivityLog() {
+    if (!activityLogList) return;
+    if (activityCountBadge) {
+      activityCountBadge.textContent = `${activityData.length} ${activityData.length === 1 ? 'event' : 'events'}`;
+    }
+    clearEl(activityLogList);
+    if (activityData.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'rounded-md border border-divider bg-surface-computed p-xl text-center font-body text-body-sm text-on-surface-variant';
+      empty.textContent = 'No user activity recorded yet. Create, edit, or dispatch an order to see it logged with user name, date, and time.';
+      activityLogList.appendChild(empty);
+      return;
+    }
+
+    activityData.forEach((item) => {
+      const card = document.createElement('div');
+      card.className = 'rounded-md border border-divider bg-surface px-lg py-md flex flex-wrap items-center justify-between gap-md';
+
+      const left = document.createElement('div');
+      left.className = 'flex items-center gap-md min-w-0';
+      const av = document.createElement('div');
+      av.className = 'w-9 h-9 rounded-full bg-nav-hover text-primary font-title text-title-sm inline-flex items-center justify-center overflow-hidden shrink-0';
+      renderAvatarInto(av, { name: item.user_name, photo_url: item.user_photo });
+
+      const info = document.createElement('div');
+      info.className = 'flex flex-col gap-0.5 min-w-0';
+      const top = document.createElement('div');
+      top.className = 'flex flex-wrap items-center gap-sm';
+      const uName = document.createElement('span');
+      uName.className = 'font-title text-title-sm text-on-surface';
+      uName.textContent = item.user_name;
+      const badge = document.createElement('span');
+      badge.className = 'inline-flex items-center px-sm py-0.5 rounded-pill bg-surface-muted text-on-surface font-label text-label-sm';
+      badge.textContent = item.action_type;
+      top.appendChild(uName);
+      top.appendChild(badge);
+
+      const desc = document.createElement('span');
+      desc.className = 'font-body text-body-sm text-on-surface-variant';
+      desc.textContent = item.details;
+
+      info.appendChild(top);
+      info.appendChild(desc);
+      left.appendChild(av);
+      left.appendChild(info);
+
+      const right = document.createElement('div');
+      right.className = 'flex flex-col items-end font-label text-label-sm text-on-surface-variant tabular-nums shrink-0';
+      const dEl = document.createElement('span');
+      dEl.className = 'text-on-surface font-medium';
+      dEl.textContent = item.date_str;
+      const tEl = document.createElement('span');
+      tEl.textContent = item.time_str;
+      right.appendChild(dEl);
+      right.appendChild(tEl);
+
+      card.appendChild(left);
+      card.appendChild(right);
+      activityLogList.appendChild(card);
+    });
+  }
+
+  function switchSettingsTab(tabName) {
+    settingsTabBtns.forEach((btn) => {
+      const isActive = btn.dataset.settingsTab === tabName;
+      btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+      btn.className = isActive
+        ? 'settings-tab-btn px-lg py-sm rounded-full bg-on-surface text-surface font-label text-label-md transition-colors duration-state-change'
+        : 'settings-tab-btn px-lg py-sm rounded-full bg-surface-muted text-on-surface-variant font-label text-label-md hover:bg-surface-hover transition-colors duration-state-change';
+    });
+    if (settingsPanelUsers) settingsPanelUsers.hidden = tabName !== 'users';
+    if (settingsPanelLogin) settingsPanelLogin.hidden = tabName !== 'login';
+    if (settingsPanelActivity) settingsPanelActivity.hidden = tabName !== 'activity';
+    if (tabName === 'users') refreshUsers().catch(() => {});
+    if (tabName === 'login') renderActiveUserHeader();
+    if (tabName === 'activity') refreshActivity().catch(() => {});
+  }
+
+  function openSettingsModal(initialTab) {
+    switchSettingsTab(initialTab || 'users');
+    if (settingsDialog) settingsDialog.showModal();
+  }
+
+  // ---- Login Gate & Session Control ----
+  function goToGateStep(step) {
+    ['hero', 'form', 'fail', 'welcome'].forEach((s) => {
+      const el = document.getElementById(`login-view-${s}`);
+      if (el) el.hidden = s !== step;
+    });
+    if (step === 'form') {
+      setTimeout(() => {
+        if (gateEmailInput) gateEmailInput.focus();
+      }, 50);
+    }
+  }
+
+  function openLoginGate(step) {
+    if (ambientLayer) ambientLayer.classList.remove('login-nodes-fallen');
+    if (loginGate) loginGate.hidden = false;
+    if (appShell) appShell.hidden = true;
+    goToGateStep(step || 'hero');
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      window.lucide.createIcons();
+    }
+  }
+
+  function closeLoginGate() {
+    if (loginGate) loginGate.hidden = true;
+    if (appShell) appShell.hidden = false;
+  }
+
+  async function handleSignOut(startStep) {
+    try {
+      await apiFetch('/api/auth/logout', { method: 'POST' });
+    } catch {
+      // Clear local UI state even if session already expired
+    }
+    currentUser = null;
+    ordersData = [];
+    usersData = [];
+    activityData = [];
+    selectedOrderIds.clear();
+    renderActiveUserHeader();
+    if (settingsDialog && settingsDialog.open) settingsDialog.close();
+    openLoginGate(startStep || 'hero');
+    showToast('Signed out');
+  }
+
+  async function handleGateSignIn() {
+    const email = (gateEmailInput ? gateEmailInput.value : '').trim();
+    const password = gatePasswordInput ? gatePasswordInput.value : '';
+    if (!email || !password) {
+      if (ambientLayer) ambientLayer.classList.add('login-nodes-fallen');
+      goToGateStep('fail');
+      return;
+    }
+
+    if (gateSubmitBtn) gateSubmitBtn.disabled = true;
+    try {
+      const res = await apiFetch('/api/auth/login', {
+        method: 'POST',
+        body: { email, password },
+      });
+      currentUser = res.user;
+      if (gateEmailInput) gateEmailInput.value = '';
+      if (gatePasswordInput) gatePasswordInput.value = '';
+      const roleLabel = currentUser.role === 'Admin' ? 'Admin' : 'Employee';
+      if (gateWelcomeTitle) gateWelcomeTitle.textContent = `Welcome, ${currentUser.name}`;
+      if (gateWelcomeSubtitle) {
+        gateWelcomeSubtitle.textContent = `Signed in as ${roleLabel}. Your jewellery orders, karigar sheets, and delivery history are ready.`;
+      }
+      await hydrateWorkspace();
+      showToast(`Signed in as ${currentUser.name}`);
+      closeLoginGate();
+      switchToDashboard();
+    } catch {
+      if (ambientLayer) ambientLayer.classList.add('login-nodes-fallen');
+      goToGateStep('fail');
+    } finally {
+      if (gateSubmitBtn) gateSubmitBtn.disabled = false;
+    }
+  }
+
+  // ---- Wire Event Listeners ----
+  bindChipInput(modalNewMetalInput, modalAddMetalBtn, modalMetals, modalMetalChips, 'metal');
+
+  statusTabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      activeStatus = tab.dataset.statusTab || 'all';
+      statusTabs.forEach((t) => {
+        const isActive = t === tab;
+        t.className = isActive
+          ? 'status-tab px-lg py-sm rounded-full bg-on-surface text-surface font-label text-label-md shadow-[0_2px_10px_rgba(30,20,60,0.08)] transition-colors duration-state-change'
+          : 'status-tab px-lg py-sm rounded-full bg-surface text-on-surface-variant border border-border-subtle/80 font-label text-label-md hover:bg-surface-hover transition-colors duration-state-change';
+      });
+      renderOrdersList();
+    });
+  });
+
+  if (searchInput) {
+    searchInput.addEventListener('input', renderOrdersList);
+    searchInput.addEventListener('search', renderOrdersList);
+  }
+  if (manufacturerFilter) manufacturerFilter.addEventListener('change', renderOrdersList);
+  if (modalWeightPc) modalWeightPc.addEventListener('input', syncModalTotalsFromGroups);
+  if (modalAddColorGroupBtn) modalAddColorGroupBtn.addEventListener('click', addColorGroupsFromInput);
+  if (modalNewColorGroupInput) {
+    modalNewColorGroupInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addColorGroupsFromInput();
+      }
+    });
+  }
+
+  if (modalImageInput) {
+    modalImageInput.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      isOrderImageUploading = true;
+      if (modalImageName) modalImageName.textContent = 'Uploading to ImageKit…';
+      try {
+        const cdnUrl = await uploadToImageKit(file);
+        setModalImage(cdnUrl, file.name);
+        showToast('Product photo uploaded');
+      } catch (err) {
+        showToast(err.message || 'Image upload failed');
+        setModalImage(pendingOrderImageUrl, pendingOrderImageUrl ? 'product-image.jpg' : '');
+      } finally {
+        isOrderImageUploading = false;
+      }
+    });
+  }
+
+  if (newOrderBtn) newOrderBtn.addEventListener('click', openNewOrderModal);
+  if (emptyAddBtn) emptyAddBtn.addEventListener('click', openNewOrderModal);
+  if (closeOrderDialogBtn) closeOrderDialogBtn.addEventListener('click', () => dialog.close());
+  if (cancelOrderDialogBtn) cancelOrderDialogBtn.addEventListener('click', () => dialog.close());
+
+  if (orderDialogForm) {
+    orderDialogForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (isOrderImageUploading) {
+        showToast('Please wait for product photo upload to finish');
+        return;
+      }
+      const sku = (modalSku ? modalSku.value : '').trim();
+      const product = (modalProduct ? modalProduct.value : '').trim();
+      const manufacturer = modalManufacturer ? modalManufacturer.value : '';
+      const orderDate = modalOrderDate ? modalOrderDate.value : new Date().toISOString().slice(0, 10);
+      const wtPerPc = Math.max(0, parseFloat(modalWeightPc ? modalWeightPc.value : '0') || 0);
+
+      const flatVariants = [];
+      modalColorGroups.forEach((group) => {
+        group.sizes.forEach((sz) => {
+          flatVariants.push({
+            color: group.color,
+            size: sz.size,
+            ordered: parseInt(sz.ordered, 10) || 0,
+            delivered: parseInt(sz.delivered, 10) || 0,
+            weightPp: wtPerPc,
+          });
+        });
+      });
+
+      const payload = {
+        sku: sku || undefined,
+        product: product || 'Silver Jewellery Design',
+        manufacturer: manufacturer || (manufacturersData[0] ? manufacturersData[0].name : ''),
+        order_date: orderDate,
+        weight_per_pc: wtPerPc,
+        metal: modalMetals.join(', ') || '925 Sterling Silver',
+        image_url: pendingOrderImageUrl,
+        variants: flatVariants,
+      };
+
+      try {
+        if (activeEditOrderId) {
+          await apiFetch(`/api/orders/${encodeURIComponent(activeEditOrderId)}`, {
+            method: 'PATCH',
+            body: payload,
+          });
+        } else {
+          await apiFetch('/api/orders', { method: 'POST', body: payload });
+        }
+        await refreshOrders();
+        if (dialog) dialog.close();
+        showToast(`${sku || 'Order'} saved`);
+      } catch (err) {
+        showToast(err.message || 'Could not save order');
+      }
+    });
+  }
+
+  if (deliveryBillInput) {
+    deliveryBillInput.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      isBillUploading = true;
+      if (deliveryBillName) deliveryBillName.textContent = 'Uploading bill…';
+      try {
+        const cdnUrl = await uploadToImageKit(file);
+        uploadedBillName = file.name;
+        uploadedBillUrl = cdnUrl;
+        if (deliveryBillName) deliveryBillName.textContent = file.name;
+        showToast('Bill uploaded');
+      } catch (err) {
+        uploadedBillName = '';
+        uploadedBillUrl = '';
+        if (deliveryBillName) deliveryBillName.textContent = 'Upload manufacturer bill';
+        showToast(err.message || 'Bill upload failed');
+      } finally {
+        isBillUploading = false;
+      }
+    });
+  }
+
+  if (deliveryEntryForm) {
+    deliveryEntryForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!activeDeliveryOrder) return;
+      if (isBillUploading) {
+        showToast('Please wait for bill upload to finish');
+        return;
+      }
+      const pcs = parseInt(deliveryPcsInput ? deliveryPcsInput.value : '0', 10) || 0;
+      const weight = parseFloat(deliveryWeightInput ? deliveryWeightInput.value : '0') || 0;
+      const date = (deliveryDateInput ? deliveryDateInput.value : '') || new Date().toISOString().slice(0, 10);
+      const nextStatus = (deliveryStatusSelect ? deliveryStatusSelect.value : '') || 'Partial Delivered';
+      const note = (deliveryNoteInput ? deliveryNoteInput.value : '').trim();
+
+      const nextLogs = Array.isArray(activeDeliveryOrder.delivery_logs)
+        ? activeDeliveryOrder.delivery_logs.slice()
+        : [];
+      if (pcs > 0 || weight > 0 || uploadedBillName) {
+        nextLogs.push({
+          id: `del-${Date.now()}`,
+          date,
+          pcs,
+          weight,
+          bill: uploadedBillName || '',
+          bill_url: uploadedBillUrl || '',
+          note,
+        });
+      }
+
+      try {
+        const res = await apiFetch(`/api/orders/${encodeURIComponent(activeDeliveryOrder.id)}`, {
+          method: 'PATCH',
+          body: {
+            status: nextStatus,
+            variants: draftDeliveryVariants,
+            delivery_logs: nextLogs,
+            activityAction: 'Delivery Updated',
+            activityDetails: `${activeDeliveryOrder.sku} · +${pcs} pcs (${weight} g) · ${nextStatus}`,
+          },
+        });
+        activeDeliveryOrder = res.order;
+        await refreshOrders();
+        openDeliveryModal(activeDeliveryOrder);
+        showToast(`${activeDeliveryOrder.sku} batch added · ${nextStatus}`);
+      } catch (err) {
+        showToast(err.message || 'Could not update delivery');
+      }
+    });
+  }
+
+  if (saveDeliveryDialogBtn) {
+    saveDeliveryDialogBtn.addEventListener('click', async () => {
+      if (!activeDeliveryOrder) return;
+      const nextStatus = (deliveryStatusSelect ? deliveryStatusSelect.value : '') || 'Partial Delivered';
+      try {
+        const sku = activeDeliveryOrder.sku;
+        await apiFetch(`/api/orders/${encodeURIComponent(activeDeliveryOrder.id)}`, {
+          method: 'PATCH',
+          body: {
+            status: nextStatus,
+            variants: draftDeliveryVariants,
+            activityAction: 'Delivery Saved',
+            activityDetails: `${sku} · Status set to ${nextStatus}`,
+          },
+        });
+        await refreshOrders();
+        if (deliveryDialog) deliveryDialog.close();
+        showToast(`${sku} delivery saved · ${nextStatus}`);
+      } catch (err) {
+        showToast(err.message || 'Could not save delivery');
+      }
+    });
+  }
+
+  if (closeDeliveryDialogBtn) closeDeliveryDialogBtn.addEventListener('click', () => deliveryDialog.close());
+  if (cancelDeliveryDialogBtn) cancelDeliveryDialogBtn.addEventListener('click', () => deliveryDialog.close());
+  if (closeHistoryDialogBtn) closeHistoryDialogBtn.addEventListener('click', () => historyDialog.close());
+  if (doneHistoryDialogBtn) doneHistoryDialogBtn.addEventListener('click', () => historyDialog.close());
+
+  if (toggleSelectModeCheckbox) {
+    toggleSelectModeCheckbox.addEventListener('change', () => {
+      if (!toggleSelectModeCheckbox.checked) {
+        selectedOrderIds.clear();
+      }
+      renderOrdersList();
+      syncSelectionUI();
+    });
+  }
+
+  if (downloadOrderSheetBtn) {
+    downloadOrderSheetBtn.addEventListener('click', () => {
+      const selected = getSelectedOrders();
+      if (selected.length === 0) {
+        showToast('Select at least one order to download the A4 Order Sheet');
+        return;
+      }
+      if (orderSheetCountBadge) {
+        orderSheetCountBadge.textContent = `${selected.length} ${selected.length === 1 ? 'order' : 'orders'} selected`;
+      }
+      if (orderSheetPages) {
+        clearEl(orderSheetPages);
+        selected.forEach((o) => orderSheetPages.appendChild(buildOrderSheetTable(o)));
+      }
+      if (orderSheetDialog) orderSheetDialog.showModal();
+    });
+  }
+
+  if (closeOrderSheetBtn) closeOrderSheetBtn.addEventListener('click', () => orderSheetDialog.close());
+  if (cancelOrderSheetBtn) cancelOrderSheetBtn.addEventListener('click', () => orderSheetDialog.close());
+  if (confirmOrderSheetPdfBtn) {
+    confirmOrderSheetPdfBtn.addEventListener('click', () => {
+      orderSheetDialog.close();
+      window.print();
+      showToast('Successfully downloaded');
+    });
+  }
+
+  if (sendWhatsappSheetBtn) {
+    sendWhatsappSheetBtn.addEventListener('click', () => {
+      const selected = getSelectedOrders();
+      if (selected.length === 0) {
+        showToast('Select at least one order to send via WhatsApp');
+        return;
+      }
+      currentWhatsappOrders = selected;
+      const uniqueMfrs = [...new Set(selected.map((o) => o.manufacturer).filter(Boolean))];
+      selectedKarigar =
+        uniqueMfrs.length === 1
+          ? (manufacturersData.find((k) => k.name === uniqueMfrs[0]) || null)
+          : null;
+      if (selectedKarigarHint) {
+        if (selectedKarigar) {
+          selectedKarigarHint.textContent = `Sending to ${selectedKarigar.name} (${selectedKarigar.phone})`;
+          selectedKarigarHint.className = 'font-label text-label-sm text-whatsapp-green';
+        } else {
+          selectedKarigarHint.textContent = 'Choose a karigar to send the PDF sheet & order text';
+          selectedKarigarHint.className = 'font-label text-label-sm text-on-surface-variant';
+        }
+      }
+      if (whatsappSheetCountBadge) {
+        whatsappSheetCountBadge.textContent = `${selected.length} ${selected.length === 1 ? 'order' : 'orders'} selected`;
+      }
+      renderKarigarSelector();
+      if (whatsappSheetMessage) {
+        whatsappSheetMessage.value = buildWhatsappOrderText(
+          selected,
+          selectedKarigar ? selectedKarigar.name : null
+        );
+      }
+      if (whatsappSheetPages) {
+        clearEl(whatsappSheetPages);
+        selected.forEach((o) => whatsappSheetPages.appendChild(buildOrderSheetTable(o)));
+      }
+      if (whatsappSheetDialog) whatsappSheetDialog.showModal();
+    });
+  }
+
+  if (closeWhatsappSheetBtn) closeWhatsappSheetBtn.addEventListener('click', () => whatsappSheetDialog.close());
+  if (cancelWhatsappSheetBtn) cancelWhatsappSheetBtn.addEventListener('click', () => whatsappSheetDialog.close());
+  if (confirmWhatsappSheetBtn) {
+    confirmWhatsappSheetBtn.addEventListener('click', async () => {
+      if (!selectedKarigar) {
+        if (selectedKarigarHint) {
+          selectedKarigarHint.textContent = 'Please select a karigar first';
+          selectedKarigarHint.className = 'font-label text-label-sm text-negative font-semibold';
+        }
+        showToast('Please select a karigar first');
+        return;
+      }
+      const msg = (whatsappSheetMessage ? whatsappSheetMessage.value : '').trim();
+      const phoneDigits = String(selectedKarigar.phone || '').replace(/\D/g, '');
+      const karigarName = selectedKarigar.name;
+      whatsappSheetDialog.close();
+      if (msg && navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(msg).catch(() => {});
+      }
+      if (msg && phoneDigits) {
+        try {
+          window.open(
+            `https://wa.me/${phoneDigits}?text=${encodeURIComponent(msg)}`,
+            '_blank',
+            'noopener,noreferrer'
+          );
+        } catch {
+          // Ignore popup blockers
+        }
+      }
+      await postActivity('Sent to WhatsApp', `Dispatched order sheet to ${karigarName}`);
+      showToast(`Sent to ${karigarName} on WhatsApp`);
+    });
+  }
+
+  if (addManufacturerBtn) addManufacturerBtn.addEventListener('click', () => openManufacturerModal(null));
+  if (closeManufacturerDialogBtn) closeManufacturerDialogBtn.addEventListener('click', () => manufacturerDialog.close());
+  if (cancelManufacturerDialogBtn) cancelManufacturerDialogBtn.addEventListener('click', () => manufacturerDialog.close());
+
+  if (manufacturerForm) {
+    manufacturerForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = (mfrNameInput ? mfrNameInput.value : '').trim();
+      const phone = (mfrPhoneInput ? mfrPhoneInput.value : '').trim();
+      const location = (mfrLocationInput ? mfrLocationInput.value : '').trim();
+      const specialty = (mfrSpecialtyInput ? mfrSpecialtyInput.value : '').trim();
+      if (!name || !phone) {
+        showToast('Enter manufacturer name and WhatsApp number');
+        return;
+      }
+      try {
+        if (editingManufacturerId) {
+          await apiFetch(`/api/manufacturers/${encodeURIComponent(editingManufacturerId)}`, {
+            method: 'PATCH',
+            body: { name, phone, location, specialty },
+          });
+        } else {
+          await apiFetch('/api/manufacturers', {
+            method: 'POST',
+            body: { name, phone, location, specialty },
+          });
+        }
+        await refreshManufacturers();
+        if (manufacturerDialog) manufacturerDialog.close();
+        showToast(editingManufacturerId ? 'Manufacturer profile updated' : 'Manufacturer added');
+      } catch (err) {
+        showToast(err.message || 'Could not save manufacturer');
+      }
+    });
+  }
+
+  if (navDashboardLink) {
+    navDashboardLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      switchToDashboard();
+    });
+  }
+  if (navOrdersLink) {
+    navOrdersLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      switchToOrders('all', false);
+    });
+  }
+  if (navManufacturersLink) {
+    navManufacturersLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      switchToManufacturers();
+    });
+  }
+  if (dashboardView) {
+    dashboardView.querySelectorAll('[data-dash-status]').forEach((el) => {
+      el.addEventListener('click', () => switchToOrders(el.dataset.dashStatus || 'all', false));
+    });
+    dashboardView.querySelectorAll('[data-dash-action="orders"]').forEach((el) => {
+      el.addEventListener('click', () => switchToOrders('all', false));
+    });
+    dashboardView.querySelectorAll('[data-dash-action="new"]').forEach((el) => {
+      el.addEventListener('click', () => switchToOrders(null, true));
+    });
+  }
+
+  if (openSettingsBtn) openSettingsBtn.addEventListener('click', () => openSettingsModal('users'));
+  if (activeUserChip) activeUserChip.addEventListener('click', () => openSettingsModal('login'));
+  if (closeSettingsDialogBtn) closeSettingsDialogBtn.addEventListener('click', () => settingsDialog.close());
+  settingsTabBtns.forEach((btn) => {
+    btn.addEventListener('click', () => switchSettingsTab(btn.dataset.settingsTab || 'users'));
+  });
+
+  if (userNameInput) {
+    userNameInput.addEventListener('input', () => {
+      if (!pendingUserPhotoUrl && userPhotoInitial) {
+        userPhotoInitial.textContent = (userNameInput.value || 'E').trim().charAt(0).toUpperCase() || 'E';
+      }
+    });
+  }
+
+  if (userPhotoInput) {
+    userPhotoInput.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      isUserPhotoUploading = true;
+      try {
+        const cdnUrl = await uploadToImageKit(file);
+        pendingUserPhotoUrl = cdnUrl;
+        if (userPhotoPreview && userPhotoInitial) {
+          userPhotoPreview.src = cdnUrl;
+          userPhotoPreview.hidden = false;
+          userPhotoInitial.hidden = true;
+        }
+        showToast('Profile photo uploaded');
+      } catch (err) {
+        pendingUserPhotoUrl = '';
+        showToast(err.message || 'Photo upload failed');
+      } finally {
+        isUserPhotoUploading = false;
+      }
+    });
+  }
+
+  if (createUserForm) {
+    createUserForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (isUserPhotoUploading) {
+        showToast('Please wait for profile photo upload to finish');
+        return;
+      }
+      const name = (userNameInput ? userNameInput.value : '').trim();
+      const email = (userEmailInput ? userEmailInput.value : '').trim();
+      const password = userPasswordInput ? userPasswordInput.value : '';
+      if (!name || !email || !password) {
+        showToast('Enter employee name, email, and password');
+        return;
+      }
+      try {
+        await apiFetch('/api/users', {
+          method: 'POST',
+          body: {
+            name,
+            email,
+            password,
+            photo_url: pendingUserPhotoUrl,
+          },
+        });
+        await refreshUsers();
+        if (userNameInput) userNameInput.value = '';
+        if (userEmailInput) userEmailInput.value = '';
+        if (userPasswordInput) userPasswordInput.value = '';
+        pendingUserPhotoUrl = '';
+        if (userPhotoPreview) {
+          userPhotoPreview.removeAttribute('src');
+          userPhotoPreview.hidden = true;
+        }
+        if (userPhotoInitial) {
+          userPhotoInitial.textContent = 'E';
+          userPhotoInitial.hidden = false;
+        }
+        if (userPhotoInput) userPhotoInput.value = '';
+        showToast(`Employee profile created for ${name}`);
+      } catch (err) {
+        showToast(err.message || 'Could not create employee');
+      }
+    });
+  }
+
+  if (userLoginForm) {
+    userLoginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = (loginEmailInput ? loginEmailInput.value : '').trim();
+      const password = loginPasswordInput ? loginPasswordInput.value : '';
+      try {
+        const res = await apiFetch('/api/auth/login', {
+          method: 'POST',
+          body: { email, password },
+        });
+        if (loginErrorText) loginErrorText.hidden = true;
+        currentUser = res.user;
+        await hydrateWorkspace();
+        if (loginEmailInput) loginEmailInput.value = '';
+        if (loginPasswordInput) loginPasswordInput.value = '';
+        if (settingsDialog) settingsDialog.close();
+        showToast(`Signed in as ${currentUser.name}`);
+      } catch (err) {
+        if (loginErrorText) {
+          loginErrorText.textContent = err.message || 'Invalid email or password. Please check and try again.';
+          loginErrorText.hidden = false;
+        }
+      }
+    });
+  }
+
+  if (activitySearchInput) {
+    activitySearchInput.addEventListener('input', () => {
+      if (activitySearchTimer) clearTimeout(activitySearchTimer);
+      activitySearchTimer = setTimeout(() => {
+        refreshActivity(activitySearchInput.value).catch(() => {});
+      }, 220);
+    });
+  }
+
+  if (logoutBtn) logoutBtn.addEventListener('click', () => handleSignOut('hero'));
+  if (headerSignOutBtn) headerSignOutBtn.addEventListener('click', () => handleSignOut('hero'));
+  if (loginHeroBtn) loginHeroBtn.addEventListener('click', () => goToGateStep('form'));
+  if (gateBackBtn) gateBackBtn.addEventListener('click', () => goToGateStep('hero'));
+  if (gateTogglePasswordBtn && gatePasswordInput) {
+    gateTogglePasswordBtn.addEventListener('click', () => {
+      const show = gatePasswordInput.type === 'password';
+      gatePasswordInput.type = show ? 'text' : 'password';
+      gateTogglePasswordBtn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    });
+  }
+  if (gateSubmitBtn) gateSubmitBtn.addEventListener('click', handleGateSignIn);
+  [gateEmailInput, gatePasswordInput].forEach((inp) => {
+    if (!inp) return;
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleGateSignIn();
+      }
+    });
+  });
+  if (gateLoginForm) {
+    gateLoginForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      handleGateSignIn();
+    });
+  }
+  if (gateRetryBtn) {
+    gateRetryBtn.addEventListener('click', () => {
+      if (ambientLayer) ambientLayer.classList.remove('login-nodes-fallen');
+      goToGateStep('form');
+    });
+  }
+  if (gateOpenOrdersBtn) {
+    gateOpenOrdersBtn.addEventListener('click', () => closeLoginGate());
+  }
+
+  // ---- Ambient cursor-reactive stickers on Login Gate ----
+  (function initLoginGateStickers() {
+    const aura = document.getElementById('login-cursor-aura');
+    if (!ambientLayer) return;
+    const nodes = Array.from(ambientLayer.querySelectorAll('.login-floating-node'));
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let targetX = 0;
+    let targetY = 0;
+    let currentX = 0;
+    let currentY = 0;
+    let pointerPxX = -9999;
+    let pointerPxY = -9999;
+
+    if (prefersReduced) {
+      nodes.forEach((node) => {
+        const tilt = parseFloat(node.dataset.tilt || '0');
+        node.style.transform = `rotate(${tilt}deg)`;
+      });
+      return;
+    }
+
+    window.addEventListener(
+      'mousemove',
+      (e) => {
+        targetX = (e.clientX / window.innerWidth - 0.5) * 2;
+        targetY = (e.clientY / window.innerHeight - 0.5) * 2;
+        pointerPxX = e.clientX;
+        pointerPxY = e.clientY;
+        if (aura) {
+          aura.style.setProperty('--mx', `${e.clientX}px`);
+          aura.style.setProperty('--my', `${e.clientY}px`);
+        }
+      },
+      { passive: true }
+    );
+    window.addEventListener('mouseleave', () => {
+      targetX = 0;
+      targetY = 0;
+      pointerPxX = -9999;
+      pointerPxY = -9999;
+    });
+
+    function tick(now) {
+      if (loginGate && !loginGate.hidden && !ambientLayer.classList.contains('login-nodes-fallen')) {
+        const t = now * 0.001;
+        currentX += (targetX - currentX) * 0.08;
+        currentY += (targetY - currentY) * 0.08;
+        nodes.forEach((node) => {
+          const depth = parseFloat(node.dataset.depth || '20');
+          const rot = parseFloat(node.dataset.rot || '6');
+          const tilt = parseFloat(node.dataset.tilt || '0');
+          const phase = parseFloat(node.dataset.phase || '0');
+          const floatX = Math.sin(t * 0.9 + phase) * 5;
+          const floatY = Math.cos(t * 1.1 + phase) * 6;
+          let dx = currentX * depth + floatX;
+          let dy = currentY * depth + floatY;
+          let scale = 1;
+          const rect = node.getBoundingClientRect();
+          if (rect.width > 0) {
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            const distX = cx - pointerPxX;
+            const distY = cy - pointerPxY;
+            const dist = Math.hypot(distX, distY);
+            if (dist < 170 && dist > 0) {
+              const push = (1 - dist / 170) * 22;
+              dx += (distX / dist) * push;
+              dy += (distY / dist) * push;
+              scale = 1 + (1 - dist / 170) * 0.16;
+            }
+          }
+          const angle = tilt + currentX * rot + Math.sin(t * 0.7 + phase) * 2.5;
+          node.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) rotate(${angle.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+        });
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  })();
+
+  // ---- Boot: verify httpOnly session cookie server-side ----
+  async function boot() {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('login') === '1') {
+      openLoginGate('hero');
+      return;
+    }
+    try {
+      const data = await apiFetch('/api/auth/session');
+      if (data && data.user) {
+        currentUser = data.user;
+        await hydrateWorkspace();
+        closeLoginGate();
+        const qStatus = params.get('status');
+        if (qStatus) {
+          switchToOrders(qStatus, false);
+        }
+        if (params.get('action') === 'new') {
+          openNewOrderModal();
+        }
+        return;
+      }
+    } catch {
+      // Unauthenticated (401) or API unreachable
+    }
+    openLoginGate('hero');
+  }
+
+  boot();
+})();

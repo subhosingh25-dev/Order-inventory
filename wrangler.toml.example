@@ -1,0 +1,17 @@
+# Copy to wrangler.toml locally (never commit secrets!)
+name = "the-velvet-box"
+pages_build_output_dir = "public"
+compatibility_date = "2026-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "velvet-box-db"
+database_id = "YOUR_D1_DATABASE_ID"
+
+# Configure these strictly in Cloudflare Pages → Settings → Environment variables
+# (or locally in .dev.vars which is gitignored):
+#   SESSION_SECRET         = <64+ char random hex secret>
+#   IMAGEKIT_PRIVATE_KEY   = <ImageKit private key — NEVER expose in HTML/JS>
+#   IMAGEKIT_PUBLIC_KEY    = <ImageKit public key>
+#   IMAGEKIT_URL_ENDPOINT  = <https://ik.imagekit.io/your_id>
+#   ALLOWED_ORIGIN         = <https://your-production-domain.com>

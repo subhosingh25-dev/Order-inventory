@@ -1,0 +1,74 @@
+ROLE: You are a senior full-stack web developer. You are extending an existing,
+already-finished UI — not designing a new one.
+ABSOLUTE RULE — DO NOT BREAK:
+The attached file (code.html) is a pixel-perfect, approved, final design exported
+from Google Stitch. You must not change, remove, reorder, rename, or restyle ANY
+of the following, under any circumstance:
+- HTML structure, tags, nesting, or DOM order
+- CSS classes, inline styles, Tailwind config, colors, fonts, spacing, radii
+- Copy/text content, labels, icons, layout, animations
+- Element IDs and data-* attributes (the wiring below depends on them)
+If a requirement below seems to require a visual change, do NOT make it — instead
+leave the visual element as-is and only change what happens in JavaScript when
+the user interacts with it.
+WHAT THIS FILE CURRENTLY IS:
+A self-contained demo that fakes a backend using localStorage — orders, karigars/
+manufacturers, employee users (with a hardcoded demo admin/admin login), and an
+activity log are all read/written to localStorage with no real server, no real
+auth, and no real file storage.
+WHAT TO BUILD INSTEAD (same features, real backend):
+Replace every localStorage read/write with calls to a REST API served by
+Cloudflare Pages Functions, backed by Cloudflare D1 (SQL). Keep every existing
+feature working exactly as it does now — nothing removed, nothing added:
+Dashboard, Orders (search/filter/status tabs/manufacturer filter/new-order
+modal/multi-metal chips/edit/delete/history/WhatsApp send/download order
+sheet), Manufacturers (karigar hub), Settings → Users & Profiles (create
+employee with name/email/password/photo), Settings → Login/Switch User,
+Settings → Activity Log (searchable), top-nav avatar + sign-out, the public
+login gate (hero → email/password form → fail/success states).
+API ENDPOINTS TO WIRE TO (Cloudflare Pages Functions under /functions/api):
+- POST /api/auth/login        { email, password } -> sets httpOnly session cookie
+- POST /api/auth/logout       -> clears session cookie
+- GET  /api/auth/session      -> returns current logged-in user or 401
+- GET  /api/users             -> list employees (no password hashes returned)
+- POST /api/users              -> create employee { name, email, password, photo_url }
+- DELETE /api/users/:id
+- GET  /api/orders            -> list, with optional ?status= filter
+- POST /api/orders / PATCH /api/orders/:id / DELETE /api/orders/:id
+- GET  /api/manufacturers / POST /api/manufacturers
+- GET  /api/activity?query=   -> list activity log entries
+- POST /api/activity           -> append an activity entry (server sets timestamp + user from session)
+- GET  /api/imagekit-auth      -> returns short-lived {token, expire, signature} for
+                                   direct-to-ImageKit uploads (used for BOTH product
+                                   images and employee profile photos)
+SECURITY — NON-NEGOTIABLE:
+1. Passwords are never stored or compared in plaintext. Hash with a per-user
+   random salt (PBKDF2-SHA256 via the Workers Web Crypto API) before storing in
+   D1; compare hashes on login, never the raw password.
+2. Sessions are httpOnly, Secure, SameSite=Strict cookies validated server-side
+   on every request — never a token or user object kept in localStorage.
+3. The ImageKit PRIVATE key lives only as a Cloudflare Pages secret environment
+   variable, read inside /api/imagekit-auth. It must never appear in any HTML,
+   client-side JS, or anything committed to GitHub. Only the ImageKit PUBLIC key
+   and URL endpoint (not secret) may live in frontend code.
+4. All D1 queries use parameterized bind() calls — never string-concatenated SQL.
+5. No API route trusts a client-supplied user ID for "who is doing this" — always
+   read the authenticated user from the session cookie server-side.
+6. Add a .gitignore that excludes .env, .dev.vars, and any local wrangler secrets
+   so nothing sensitive is ever pushed to GitHub.
+7. Restrict CORS on the API to the production domain only.
+IMAGE UPLOADS (product photos AND employee profile photos, same mechanism):
+Browser calls GET /api/imagekit-auth → gets {token, expire, signature} → POSTs
+the file directly to https://upload.imagekit.io/api/v1/files/upload with those
+plus the public key → stores the returned CDN url in the relevant field
+(orders.image_url or users.photo_url). The private key never touches the browser.
+DEPLOYMENT:
+Code lives in a GitHub repo; Cloudflare Pages is connected to that repo for
+auto-deploy on every push; the D1 database is bound to the Pages project as
+binding "DB"; all secrets (IMAGEKIT_PRIVATE_KEY, session signing secret) are set
+in the Cloudflare dashboard's environment variables — never in the repo.
+DELIVERABLE:
+Output the same code.html with its <script> section replaced/extended to call
+these APIs instead of localStorage (or a separate linked app.js if cleaner),
+plus the Pages Functions files for each endpoint above and the D1 schema.sql.
+Confirm explicitly in your response that no visual element was changed. You can hotlink images from the html
