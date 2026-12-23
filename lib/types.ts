@@ -59,6 +59,7 @@ export interface PublicUser {
   email: string;
   role: 'Admin' | 'Employee';
   photoUrl: string;
+  isActive?: boolean;
   createdAt: string;
 }
 

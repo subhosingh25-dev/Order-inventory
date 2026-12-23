@@ -1239,8 +1239,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     <div id="settingsPanelUsers" class="pt-lg flex flex-col gap-lg">
       <form id="createUserForm" novalidate class="rounded-md border border-divider bg-surface-computed p-lg flex flex-col gap-md">
         <div class="flex items-center justify-between gap-md">
-          <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Create Employee Profile</span>
-          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Used for software login &amp; audit trail</span>
+          <span id="createUserFormTitle" data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Create Employee Profile</span>
+          <span id="createUserFormHint" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Used for software login &amp; audit trail</span>
         </div>
 
         <div class="flex flex-wrap items-center gap-lg">
@@ -1268,14 +1268,23 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           </label>
           <label class="flex flex-col gap-xs">
             <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Password</span>
-            <input id="userPasswordInput" type="password" required placeholder="Create password" class="h-10 rounded-md border border-border-subtle bg-surface px-md font-body text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20">
+            <div class="relative flex items-center">
+              <input id="userPasswordInput" type="password" required placeholder="Create password" class="w-full h-10 rounded-md border border-border-subtle bg-surface pl-md pr-10 font-body text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20">
+              <button id="userPasswordToggleBtn" type="button" aria-label="Show password" class="absolute right-sm w-7 h-7 rounded-full inline-flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-muted transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+            <span id="userPasswordHint" hidden data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Leave blank to keep current password</span>
           </label>
         </div>
 
         <div class="flex items-center justify-end gap-md">
-          <button type="submit" class="inline-flex items-center justify-center gap-xs bg-on-surface text-surface px-xl py-sm rounded-full hover:bg-primary-hover transition-colors duration-state-change">
-            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">person_add</span>
-            <span data-design-text-token="label-lg" class="font-label text-label-lg">Create User Profile</span>
+          <button id="userEditCancelBtn" type="button" hidden class="inline-flex items-center justify-center bg-surface text-on-surface border border-border-subtle px-xl py-sm rounded-full hover:bg-surface-hover transition-colors duration-state-change">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Cancel</span>
+          </button>
+          <button id="createUserSubmitBtn" type="submit" class="inline-flex items-center justify-center gap-xs bg-on-surface text-surface px-xl py-sm rounded-full hover:bg-primary-hover transition-colors duration-state-change">
+            <span id="createUserSubmitIcon" class="material-symbols-outlined text-[16px]" aria-hidden="true">person_add</span>
+            <span id="createUserSubmitLabel" data-design-text-token="label-lg" class="font-label text-label-lg">Create User Profile</span>
           </button>
         </div>
       </form>
@@ -1317,7 +1326,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           </label>
           <label class="flex flex-col gap-xs">
             <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Password</span>
-            <input id="loginPasswordInput" type="password" required placeholder="Enter exact password" class="h-10 rounded-md border border-border-subtle bg-surface px-md font-body text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20">
+            <div class="relative flex items-center">
+              <input id="loginPasswordInput" type="password" required placeholder="Enter exact password" class="w-full h-10 rounded-md border border-border-subtle bg-surface pl-md pr-10 font-body text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20">
+              <button id="loginPasswordToggleBtn" type="button" aria-label="Show password" class="absolute right-sm w-7 h-7 rounded-full inline-flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-muted transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+              </button>
+            </div>
           </label>
         </div>
         <p id="loginErrorText" hidden class="font-label text-label-sm text-negative"></p>

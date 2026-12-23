@@ -32,6 +32,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (matched.isActive === false) {
+      return NextResponse.json(
+        { error: 'This account is deactivated. Contact Admin to reactivate.' },
+        { status: 403 }
+      );
+    }
+
     const publicUser = toPublicUser(matched);
     appendActivity(
       db,

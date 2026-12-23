@@ -59,6 +59,7 @@ export async function POST(req: NextRequest) {
       photoUrl,
       passwordSalt: salt,
       passwordHash: hash,
+      isActive: true,
       createdAt: new Date().toISOString(),
     };
     db.users.push(created);

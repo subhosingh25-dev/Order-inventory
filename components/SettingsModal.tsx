@@ -3,8 +3,12 @@
 import { useEffect, useState } from 'react';
 import {
   Camera,
+  Eye,
+  EyeOff,
   LogIn,
   LogOut,
+  Pencil,
+  Save,
   Search,
   Trash2,
   UserPlus,
@@ -74,17 +78,20 @@ function SettingsInner({
 }: Omit<SettingsModalProps, 'open'>) {
   const [tab, setTab] = useState<SettingsTab>(initialTab);
 
-  // Create user form state
+  // Create / Edit user form state
+  const [editingUserId, setEditingUserId] = useState<string | null>(null);
   const [userName, setUserName] = useState('');
   const [userEmail, setUserEmail] = useState('');
   const [userPassword, setUserPassword] = useState('');
+  const [showUserPassword, setShowUserPassword] = useState(false);
   const [userPhotoUrl, setUserPhotoUrl] = useState('');
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
-  const [creatingUser, setCreatingUser] = useState(false);
+  const [savingUser, setSavingUser] = useState(false);
 
   // Switch user login form state
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [loginError, setLoginError] = useState('');
   const [signingIn, setSigningIn] = useState(false);
 
@@ -125,13 +132,73 @@ function SettingsInner({
     }
   };
 
-  const handleCreateUser = async (e: React.FormEvent) => {
+  const resetUserForm = () => {
+    setEditingUserId(null);
+    setUserName('');
+    setUserEmail('');
+    setUserPassword('');
+    setShowUserPassword(false);
+    setUserPhotoUrl('');
+  };
+
+  const startEditUser = (target: PublicUser) => {
+    setEditingUserId(target.id);
+    setUserName(target.name);
+    setUserEmail(target.email);
+    setUserPassword('');
+    setShowUserPassword(false);
+    setUserPhotoUrl(target.photoUrl || '');
+  };
+
+  const handleSaveUser = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (editingUserId) {
+      if (!userName.trim() || !userEmail.trim()) {
+        onNotify('Enter employee name and email');
+        return;
+      }
+      setSavingUser(true);
+      try {
+        const payload: {
+          name: string;
+          email: string;
+          photoUrl: string;
+          password?: string;
+        } = {
+          name: userName.trim(),
+          email: userEmail.trim(),
+          photoUrl: userPhotoUrl,
+        };
+        if (userPassword) payload.password = userPassword;
+        const res = await fetch(`/api/users/${editingUserId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = (await res.json()) as { user?: PublicUser; error?: string };
+        if (!res.ok) {
+          onNotify(data.error || 'Could not update profile');
+          return;
+        }
+        const savedName = userName.trim();
+        if (data.user && data.user.id === currentUser.id) {
+          onSwitchUser(data.user);
+        }
+        resetUserForm();
+        await onRefreshUsers();
+        await onRefreshActivity(activityQuery);
+        onNotify(`Profile updated for ${savedName}`);
+      } finally {
+        setSavingUser(false);
+      }
+      return;
+    }
+
     if (!userName.trim() || !userEmail.trim() || !userPassword) {
       onNotify('Enter employee name, email, and password');
       return;
     }
-    setCreatingUser(true);
+    setSavingUser(true);
     try {
       const res = await fetch('/api/users', {
         method: 'POST',
@@ -149,16 +216,30 @@ function SettingsInner({
         return;
       }
       const createdName = userName.trim();
-      setUserName('');
-      setUserEmail('');
-      setUserPassword('');
-      setUserPhotoUrl('');
+      resetUserForm();
       await onRefreshUsers();
       await onRefreshActivity(activityQuery);
       onNotify(`Employee profile created for ${createdName}`);
     } finally {
-      setCreatingUser(false);
+      setSavingUser(false);
     }
+  };
+
+  const handleToggleUserActive = async (target: PublicUser) => {
+    const nextActive = target.isActive === false;
+    const res = await fetch(`/api/users/${target.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ isActive: nextActive }),
+    });
+    const data = (await res.json()) as { error?: string };
+    if (!res.ok) {
+      onNotify(data.error || 'Could not update user status');
+      return;
+    }
+    await onRefreshUsers();
+    await onRefreshActivity(activityQuery);
+    onNotify(`${target.name} ${nextActive ? 'activated' : 'deactivated'}`);
   };
 
   const handleDeleteUser = async (target: PublicUser) => {
@@ -168,6 +249,7 @@ function SettingsInner({
       onNotify(data.error || 'Could not remove user');
       return;
     }
+    if (editingUserId === target.id) resetUserForm();
     await onRefreshUsers();
     await onRefreshActivity(activityQuery);
     onNotify(`Removed user ${target.name}`);
@@ -188,12 +270,15 @@ function SettingsInner({
       });
       const data = (await res.json()) as { user?: PublicUser; error?: string };
       if (!res.ok || !data.user) {
-        setLoginError('Invalid email or password. Please check and try again.');
+        setLoginError(
+          data.error || 'Invalid email or password. Please check and try again.'
+        );
         return;
       }
       onSwitchUser(data.user);
       setLoginEmail('');
       setLoginPassword('');
+      setShowLoginPassword(false);
       await onRefreshActivity(activityQuery);
       onClose();
       onNotify(`Signed in as ${data.user.name}`);
@@ -265,12 +350,14 @@ function SettingsInner({
           <form
             id="createUserForm"
             noValidate
-            onSubmit={handleCreateUser}
+            onSubmit={handleSaveUser}
             className="rounded-[10px] border border-divider bg-surface-computed p-4 flex flex-col gap-3"
           >
             <div className="flex items-center justify-between gap-3">
               <span className="text-title-sm text-on-surface">
-                Create Employee Profile
+                {editingUserId
+                  ? `Edit Profile · ${userName || 'Employee'}`
+                  : 'Create Employee Profile'}
               </span>
               <span className="text-label-sm text-on-surface-variant">
                 Used for software login &amp; audit trail
@@ -336,27 +423,69 @@ function SettingsInner({
               </label>
               <label className="flex flex-col gap-1">
                 <span className="text-label-md text-on-surface">Password</span>
-                <input
-                  id="userPasswordInput"
-                  type="password"
-                  required
-                  value={userPassword}
-                  onChange={(e) => setUserPassword(e.target.value)}
-                  placeholder="Create password"
-                  className="h-10 rounded-[10px] border border-border-subtle bg-surface px-3 text-body-md text-on-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-                />
+                <div className="relative flex items-center">
+                  <input
+                    id="userPasswordInput"
+                    type={showUserPassword ? 'text' : 'password'}
+                    required={!editingUserId}
+                    value={userPassword}
+                    onChange={(e) => setUserPassword(e.target.value)}
+                    placeholder={
+                      editingUserId
+                        ? 'New password (optional)'
+                        : 'Create password'
+                    }
+                    className="w-full h-10 rounded-[10px] border border-border-subtle bg-surface pl-3 pr-10 text-body-md text-on-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowUserPassword((prev) => !prev)}
+                    aria-label={
+                      showUserPassword ? 'Hide password' : 'Show password'
+                    }
+                    className="absolute right-2 w-7 h-7 rounded-full inline-flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-muted transition-colors cursor-pointer"
+                  >
+                    {showUserPassword ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+                {editingUserId ? (
+                  <span className="text-label-sm text-on-surface-variant">
+                    Leave blank to keep current password
+                  </span>
+                ) : null}
               </label>
             </div>
 
             <div className="flex items-center justify-end gap-3">
+              {editingUserId ? (
+                <button
+                  type="button"
+                  onClick={resetUserForm}
+                  className="inline-flex items-center justify-center bg-surface text-on-surface border border-border-subtle px-5 py-2 rounded-full hover:bg-surface-hover transition-colors cursor-pointer"
+                >
+                  <span className="text-label-lg">Cancel</span>
+                </button>
+              ) : null}
               <button
                 type="submit"
-                disabled={creatingUser || uploadingPhoto}
+                disabled={savingUser || uploadingPhoto}
                 className="inline-flex items-center justify-center gap-1.5 bg-on-surface text-surface px-5 py-2 rounded-full hover:bg-primary-hover transition-colors cursor-pointer disabled:opacity-60"
               >
-                <UserPlus className="w-4 h-4" />
+                {editingUserId ? (
+                  <Save className="w-4 h-4" />
+                ) : (
+                  <UserPlus className="w-4 h-4" />
+                )}
                 <span className="text-label-lg">
-                  {creatingUser ? 'Creating...' : 'Create User Profile'}
+                  {savingUser
+                    ? 'Saving...'
+                    : editingUserId
+                      ? 'Save Changes'
+                      : 'Create User Profile'}
                 </span>
               </button>
             </div>
@@ -378,21 +507,26 @@ function SettingsInner({
               {users.map((u) => {
                 const isLogged =
                   currentUser.email.toLowerCase() === u.email.toLowerCase();
+                const isActive = u.isActive !== false;
                 return (
                   <div
                     key={u.id}
-                    className="rounded-[10px] border border-divider bg-surface px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+                    className={`rounded-[10px] border border-divider bg-surface px-4 py-3 flex flex-wrap items-center justify-between gap-3${isActive ? '' : ' opacity-75'}`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <AvatarBubble user={u} />
                       <div className="flex flex-col min-w-0">
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className="text-title-sm text-on-surface truncate">
                             {u.name}
                           </span>
                           {isLogged ? (
                             <span className="inline-flex items-center px-2 py-0.5 rounded-[20px] bg-status-delivered-bg text-status-delivered-text text-label-sm">
                               Active
+                            </span>
+                          ) : !isActive ? (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-[20px] bg-status-pending-bg text-status-pending-text text-label-sm">
+                              Deactivated
                             </span>
                           ) : null}
                         </div>
@@ -401,8 +535,8 @@ function SettingsInner({
                         </span>
                       </div>
                     </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      {!isLogged ? (
+                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                      {!isLogged && isActive ? (
                         <button
                           type="button"
                           onClick={() => {
@@ -415,11 +549,34 @@ function SettingsInner({
                           Login
                         </button>
                       ) : null}
+                      <button
+                        type="button"
+                        onClick={() => startEditUser(u)}
+                        aria-label={`Edit ${u.name}`}
+                        title={`Edit ${u.name}`}
+                        className="w-8 h-8 rounded-full bg-surface-muted text-on-surface-variant inline-flex items-center justify-center hover:bg-nav-hover hover:text-primary transition-colors cursor-pointer"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      {!isLogged ? (
+                        <button
+                          type="button"
+                          onClick={() => void handleToggleUserActive(u)}
+                          className={
+                            isActive
+                              ? 'px-3 py-1 rounded-full bg-surface-muted text-on-surface-variant text-label-sm hover:bg-status-pending-bg hover:text-status-pending-text transition-colors cursor-pointer'
+                              : 'px-3 py-1 rounded-full bg-status-delivered-bg text-status-delivered-text text-label-sm hover:opacity-90 transition-colors cursor-pointer'
+                          }
+                        >
+                          {isActive ? 'Deactivate' : 'Activate'}
+                        </button>
+                      ) : null}
                       {users.length > 1 ? (
                         <button
                           type="button"
                           onClick={() => void handleDeleteUser(u)}
                           aria-label={`Remove ${u.name}`}
+                          title={`Delete ${u.name}`}
                           className="w-8 h-8 rounded-full bg-surface-muted text-on-surface-variant inline-flex items-center justify-center hover:bg-negative/10 hover:text-negative transition-colors cursor-pointer"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -497,15 +654,31 @@ function SettingsInner({
               </label>
               <label className="flex flex-col gap-1">
                 <span className="text-label-md text-on-surface">Password</span>
-                <input
-                  id="loginPasswordInput"
-                  type="password"
-                  required
-                  value={loginPassword}
-                  onChange={(e) => setLoginPassword(e.target.value)}
-                  placeholder="Enter exact password"
-                  className="h-10 rounded-[10px] border border-border-subtle bg-surface px-3 text-body-md text-on-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-                />
+                <div className="relative flex items-center">
+                  <input
+                    id="loginPasswordInput"
+                    type={showLoginPassword ? 'text' : 'password'}
+                    required
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    placeholder="Enter exact password"
+                    className="w-full h-10 rounded-[10px] border border-border-subtle bg-surface pl-3 pr-10 text-body-md text-on-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowLoginPassword((prev) => !prev)}
+                    aria-label={
+                      showLoginPassword ? 'Hide password' : 'Show password'
+                    }
+                    className="absolute right-2 w-7 h-7 rounded-full inline-flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-muted transition-colors cursor-pointer"
+                  >
+                    {showLoginPassword ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
               </label>
             </div>
             {loginError ? (

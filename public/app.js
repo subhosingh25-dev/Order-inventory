@@ -145,12 +145,18 @@
   const settingsPanelLogin = document.getElementById('settingsPanelLogin');
   const settingsPanelActivity = document.getElementById('settingsPanelActivity');
   const createUserForm = document.getElementById('createUserForm');
+  const createUserFormTitle = document.getElementById('createUserFormTitle');
+  const createUserSubmitIcon = document.getElementById('createUserSubmitIcon');
+  const createUserSubmitLabel = document.getElementById('createUserSubmitLabel');
+  const userEditCancelBtn = document.getElementById('userEditCancelBtn');
   const userPhotoInput = document.getElementById('userPhotoInput');
   const userPhotoPreview = document.getElementById('userPhotoPreview');
   const userPhotoInitial = document.getElementById('userPhotoInitial');
   const userNameInput = document.getElementById('userNameInput');
   const userEmailInput = document.getElementById('userEmailInput');
   const userPasswordInput = document.getElementById('userPasswordInput');
+  const userPasswordToggleBtn = document.getElementById('userPasswordToggleBtn');
+  const userPasswordHint = document.getElementById('userPasswordHint');
   const usersListEl = document.getElementById('usersList');
   const usersCountBadge = document.getElementById('usersCountBadge');
   const sessionUserAvatar = document.getElementById('sessionUserAvatar');
@@ -160,6 +166,7 @@
   const userLoginForm = document.getElementById('userLoginForm');
   const loginEmailInput = document.getElementById('loginEmailInput');
   const loginPasswordInput = document.getElementById('loginPasswordInput');
+  const loginPasswordToggleBtn = document.getElementById('loginPasswordToggleBtn');
   const loginErrorText = document.getElementById('loginErrorText');
   const activityCountBadge = document.getElementById('activityCountBadge');
   const activitySearchInput = document.getElementById('activitySearchInput');
@@ -196,6 +203,7 @@
 
   let pendingUserPhotoUrl = '';
   let isUserPhotoUploading = false;
+  let editingUserId = null;
 
   let toastTimer = null;
   let toastHideTimer = null;
@@ -1805,6 +1813,84 @@
   }
 
   // ---- Settings Modal (Users, Login/Switch, Activity Log) ----
+  function resetUserForm() {
+    editingUserId = null;
+    pendingUserPhotoUrl = '';
+    if (createUserFormTitle) createUserFormTitle.textContent = 'Create Employee Profile';
+    if (createUserSubmitIcon) createUserSubmitIcon.textContent = 'person_add';
+    if (createUserSubmitLabel) createUserSubmitLabel.textContent = 'Create User Profile';
+    if (userEditCancelBtn) userEditCancelBtn.hidden = true;
+    if (userPasswordHint) userPasswordHint.hidden = true;
+    if (userNameInput) userNameInput.value = '';
+    if (userEmailInput) userEmailInput.value = '';
+    if (userPasswordInput) {
+      userPasswordInput.value = '';
+      userPasswordInput.placeholder = 'Create password';
+      userPasswordInput.required = true;
+      userPasswordInput.type = 'password';
+    }
+    if (userPasswordToggleBtn) {
+      userPasswordToggleBtn.setAttribute('aria-label', 'Show password');
+      const icon = userPasswordToggleBtn.querySelector('.material-symbols-outlined');
+      if (icon) icon.textContent = 'visibility';
+    }
+    if (userPhotoPreview) {
+      userPhotoPreview.removeAttribute('src');
+      userPhotoPreview.hidden = true;
+    }
+    if (userPhotoInitial) {
+      userPhotoInitial.textContent = 'E';
+      userPhotoInitial.hidden = false;
+    }
+    if (userPhotoInput) userPhotoInput.value = '';
+  }
+
+  function startEditUser(u) {
+    editingUserId = u.id;
+    pendingUserPhotoUrl = safeUrl(u.photo_url || '');
+    if (createUserFormTitle) createUserFormTitle.textContent = `Edit Profile · ${u.name}`;
+    if (createUserSubmitIcon) createUserSubmitIcon.textContent = 'save';
+    if (createUserSubmitLabel) createUserSubmitLabel.textContent = 'Save Changes';
+    if (userEditCancelBtn) userEditCancelBtn.hidden = false;
+    if (userPasswordHint) userPasswordHint.hidden = false;
+    if (userNameInput) userNameInput.value = u.name || '';
+    if (userEmailInput) userEmailInput.value = u.email || '';
+    if (userPasswordInput) {
+      userPasswordInput.value = '';
+      userPasswordInput.placeholder = 'New password (optional)';
+      userPasswordInput.required = false;
+    }
+    if (pendingUserPhotoUrl && userPhotoPreview && userPhotoInitial) {
+      userPhotoPreview.src = pendingUserPhotoUrl;
+      userPhotoPreview.hidden = false;
+      userPhotoInitial.hidden = true;
+    } else {
+      if (userPhotoPreview) {
+        userPhotoPreview.removeAttribute('src');
+        userPhotoPreview.hidden = true;
+      }
+      if (userPhotoInitial) {
+        userPhotoInitial.textContent = (u.name || 'E').trim().charAt(0).toUpperCase() || 'E';
+        userPhotoInitial.hidden = false;
+      }
+    }
+    if (createUserForm && createUserForm.scrollIntoView) {
+      createUserForm.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    if (userNameInput) userNameInput.focus();
+  }
+
+  function bindPasswordToggle(btn, input) {
+    if (!btn || !input) return;
+    btn.addEventListener('click', () => {
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      const icon = btn.querySelector('.material-symbols-outlined');
+      if (icon) icon.textContent = show ? 'visibility_off' : 'visibility';
+    });
+  }
+
   function renderUsersList() {
     if (!usersListEl) return;
     clearEl(usersListEl);
@@ -1813,8 +1899,9 @@
     }
     usersData.forEach((u) => {
       const isLogged = Boolean(currentUser && currentUser.email.toLowerCase() === u.email.toLowerCase());
+      const isActive = u.is_active !== false;
       const row = document.createElement('div');
-      row.className = 'rounded-md border border-divider bg-surface px-lg py-md flex flex-wrap items-center justify-between gap-md';
+      row.className = `rounded-md border border-divider bg-surface px-lg py-md flex flex-wrap items-center justify-between gap-md${isActive ? '' : ' opacity-75'}`;
 
       const left = document.createElement('div');
       left.className = 'flex items-center gap-md min-w-0';
@@ -1825,7 +1912,7 @@
       const meta = document.createElement('div');
       meta.className = 'flex flex-col min-w-0';
       const nameLine = document.createElement('div');
-      nameLine.className = 'flex items-center gap-sm';
+      nameLine.className = 'flex flex-wrap items-center gap-sm';
       const nSpan = document.createElement('span');
       nSpan.className = 'font-title text-title-sm text-on-surface truncate';
       nSpan.textContent = u.name;
@@ -1835,6 +1922,11 @@
         badge.className = 'inline-flex items-center px-sm py-0.5 rounded-pill bg-status-delivered-bg text-status-delivered-text font-label text-label-sm';
         badge.textContent = 'Active';
         nameLine.appendChild(badge);
+      } else if (!isActive) {
+        const offBadge = document.createElement('span');
+        offBadge.className = 'inline-flex items-center px-sm py-0.5 rounded-pill bg-status-pending-bg text-status-pending-text font-label text-label-sm';
+        offBadge.textContent = 'Deactivated';
+        nameLine.appendChild(offBadge);
       }
       const eSpan = document.createElement('span');
       eSpan.className = 'font-body text-body-sm text-on-surface-variant truncate';
@@ -1845,8 +1937,8 @@
       left.appendChild(meta);
 
       const actions = document.createElement('div');
-      actions.className = 'flex items-center gap-xs shrink-0';
-      if (!isLogged) {
+      actions.className = 'flex flex-wrap items-center gap-xs shrink-0';
+      if (!isLogged && isActive) {
         const switchBtn = document.createElement('button');
         switchBtn.type = 'button';
         switchBtn.className = 'px-md py-xs rounded-full bg-surface-muted text-on-surface font-label text-label-sm hover:bg-nav-hover hover:text-primary transition-colors duration-state-change';
@@ -1861,15 +1953,49 @@
         });
         actions.appendChild(switchBtn);
       }
+
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'w-8 h-8 rounded-full bg-surface-muted text-on-surface-variant inline-flex items-center justify-center hover:bg-nav-hover hover:text-primary transition-colors duration-state-change';
+      editBtn.setAttribute('aria-label', `Edit ${u.name}`);
+      editBtn.title = `Edit ${u.name}`;
+      editBtn.appendChild(createIconSpan('edit', 'text-[16px]'));
+      editBtn.addEventListener('click', () => startEditUser(u));
+      actions.appendChild(editBtn);
+
+      if (!isLogged) {
+        const toggleBtn = document.createElement('button');
+        toggleBtn.type = 'button';
+        toggleBtn.className = isActive
+          ? 'px-md py-xs rounded-full bg-surface-muted text-on-surface-variant font-label text-label-sm hover:bg-status-pending-bg hover:text-status-pending-text transition-colors duration-state-change'
+          : 'px-md py-xs rounded-full bg-status-delivered-bg text-status-delivered-text font-label text-label-sm hover:opacity-90 transition-colors duration-state-change';
+        toggleBtn.textContent = isActive ? 'Deactivate' : 'Activate';
+        toggleBtn.addEventListener('click', async () => {
+          try {
+            await apiFetch(`/api/users/${encodeURIComponent(u.id)}`, {
+              method: 'PATCH',
+              body: { is_active: !isActive },
+            });
+            await refreshUsers();
+            showToast(`${u.name} ${!isActive ? 'activated' : 'deactivated'}`);
+          } catch (err) {
+            showToast(err.message || 'Could not update user status');
+          }
+        });
+        actions.appendChild(toggleBtn);
+      }
+
       if (usersData.length > 1) {
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
         delBtn.className = 'w-8 h-8 rounded-full bg-surface-muted text-on-surface-variant inline-flex items-center justify-center hover:bg-negative/10 hover:text-negative transition-colors duration-state-change';
         delBtn.setAttribute('aria-label', `Remove ${u.name}`);
+        delBtn.title = `Delete ${u.name}`;
         delBtn.appendChild(createIconSpan('delete', 'text-[16px]'));
         delBtn.addEventListener('click', async () => {
           try {
             await apiFetch(`/api/users/${encodeURIComponent(u.id)}`, { method: 'DELETE' });
+            if (editingUserId === u.id) resetUserForm();
             await refreshUsers();
             showToast(`Removed user ${u.name}`);
             if (currentUser && currentUser.id === u.id) {
@@ -2043,9 +2169,12 @@
       showToast(`Signed in as ${currentUser.name}`);
       closeLoginGate();
       switchToDashboard();
-    } catch {
+    } catch (err) {
       if (ambientLayer) ambientLayer.classList.add('login-nodes-fallen');
       goToGateStep('fail');
+      if (err && err.status === 403 && err.message) {
+        showToast(err.message);
+      }
     } finally {
       if (gateSubmitBtn) gateSubmitBtn.disabled = false;
     }
@@ -2481,6 +2610,13 @@
     });
   }
 
+  bindPasswordToggle(userPasswordToggleBtn, userPasswordInput);
+  bindPasswordToggle(loginPasswordToggleBtn, loginPasswordInput);
+
+  if (userEditCancelBtn) {
+    userEditCancelBtn.addEventListener('click', resetUserForm);
+  }
+
   if (createUserForm) {
     createUserForm.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -2491,6 +2627,34 @@
       const name = (userNameInput ? userNameInput.value : '').trim();
       const email = (userEmailInput ? userEmailInput.value : '').trim();
       const password = userPasswordInput ? userPasswordInput.value : '';
+      if (editingUserId) {
+        if (!name || !email) {
+          showToast('Enter employee name and email');
+          return;
+        }
+        try {
+          const payload = {
+            name,
+            email,
+            photo_url: pendingUserPhotoUrl,
+          };
+          if (password) payload.password = password;
+          const res = await apiFetch(`/api/users/${encodeURIComponent(editingUserId)}`, {
+            method: 'PATCH',
+            body: payload,
+          });
+          if (currentUser && res.user && currentUser.id === res.user.id) {
+            currentUser = res.user;
+            renderActiveUserHeader();
+          }
+          await refreshUsers();
+          resetUserForm();
+          showToast(`Profile updated for ${name}`);
+        } catch (err) {
+          showToast(err.message || 'Could not update profile');
+        }
+        return;
+      }
       if (!name || !email || !password) {
         showToast('Enter employee name, email, and password');
         return;
@@ -2506,19 +2670,7 @@
           },
         });
         await refreshUsers();
-        if (userNameInput) userNameInput.value = '';
-        if (userEmailInput) userEmailInput.value = '';
-        if (userPasswordInput) userPasswordInput.value = '';
-        pendingUserPhotoUrl = '';
-        if (userPhotoPreview) {
-          userPhotoPreview.removeAttribute('src');
-          userPhotoPreview.hidden = true;
-        }
-        if (userPhotoInitial) {
-          userPhotoInitial.textContent = 'E';
-          userPhotoInitial.hidden = false;
-        }
-        if (userPhotoInput) userPhotoInput.value = '';
+        resetUserForm();
         showToast(`Employee profile created for ${name}`);
       } catch (err) {
         showToast(err.message || 'Could not create employee');

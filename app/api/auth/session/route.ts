@@ -9,7 +9,7 @@ export async function GET(req: NextRequest) {
   }
   const db = readDB();
   const freshUser = db.users.find((u) => u.id === session.id);
-  if (!freshUser) {
+  if (!freshUser || freshUser.isActive === false) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
   return NextResponse.json({ user: toPublicUser(freshUser) });

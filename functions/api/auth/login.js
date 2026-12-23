@@ -34,7 +34,7 @@ export async function onRequestPost({ request, env }) {
   }
 
   const row = await env.DB.prepare(
-    'SELECT id, name, email, role, photo_url, password_salt, password_hash, created_at FROM users WHERE lower(email) = ?1'
+    'SELECT id, name, email, role, photo_url, password_salt, password_hash, is_active, created_at FROM users WHERE lower(email) = ?1'
   )
     .bind(email)
     .first();
@@ -48,12 +48,22 @@ export async function onRequestPost({ request, env }) {
     return jsonResponse({ error: 'Invalid email or password.' }, 401, request, env);
   }
 
+  if (Number(row.is_active) === 0) {
+    return jsonResponse(
+      { error: 'This account is deactivated. Contact Admin to reactivate.' },
+      403,
+      request,
+      env
+    );
+  }
+
   const publicUser = {
     id: row.id,
     name: row.name,
     email: row.email,
     role: row.role,
     photo_url: row.photo_url || '',
+    is_active: true,
     created_at: row.created_at,
   };
 

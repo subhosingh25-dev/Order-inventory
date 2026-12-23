@@ -247,11 +247,20 @@ export async function getSessionUser(request, env) {
 
   // Always hydrate authoritative user state from D1 using parameterized bind()
   const row = await env.DB.prepare(
-    'SELECT id, name, email, role, photo_url, created_at FROM users WHERE id = ?1'
+    'SELECT id, name, email, role, photo_url, is_active, created_at FROM users WHERE id = ?1'
   )
     .bind(payload.sub)
     .first();
-  return row || null;
+  if (!row || Number(row.is_active) === 0) return null;
+  return {
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    role: row.role,
+    photo_url: row.photo_url || '',
+    is_active: Number(row.is_active) !== 0,
+    created_at: row.created_at,
+  };
 }
 
 export function sanitizeUrl(value) {

@@ -17,6 +17,7 @@ export interface StoredUser {
   photoUrl: string;
   passwordSalt: string;
   passwordHash: string;
+  isActive?: boolean;
   createdAt: string;
 }
 
@@ -335,6 +336,7 @@ export function toPublicUser(u: StoredUser): PublicUser {
     email: u.email,
     role: u.role,
     photoUrl: u.photoUrl || '',
+    isActive: u.isActive !== false,
     createdAt: u.createdAt,
   };
 }
