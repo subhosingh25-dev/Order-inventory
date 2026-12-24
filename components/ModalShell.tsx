@@ -38,7 +38,7 @@ export function ModalShell({
     <AnimatePresence>
       {open ? (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto print:static print:inset-auto print:block print:p-0 print:overflow-visible"
           role="dialog"
           aria-modal="true"
           aria-labelledby={ariaLabelledBy}
@@ -56,7 +56,7 @@ export function ModalShell({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 8 }}
             transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
-            className={`relative z-10 w-full ${maxWidthClass} max-h-[calc(100vh-2rem)] overflow-y-auto bg-surface rounded-[18px] shadow-[0_18px_48px_rgba(29,22,38,0.2)] text-on-surface ${className}`}
+            className={`relative z-10 w-full ${maxWidthClass} max-h-[calc(100vh-2rem)] overflow-y-auto bg-surface rounded-[18px] shadow-[0_18px_48px_rgba(29,22,38,0.2)] text-on-surface print:max-h-none print:overflow-visible print:rounded-none print:shadow-none ${className}`}
           >
             {children}
           </motion.div>

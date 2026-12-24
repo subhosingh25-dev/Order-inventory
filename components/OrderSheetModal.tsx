@@ -19,13 +19,17 @@ export function OrderSheetModal({
   onDownloadComplete,
 }: OrderSheetModalProps) {
   const handleSavePdf = () => {
+    const finish = () => {
+      window.removeEventListener('afterprint', finish);
+      onClose();
+      onDownloadComplete();
+    };
+    window.addEventListener('afterprint', finish);
     try {
       window.print();
     } catch {
-      // Fallback if print dialog blocked
+      finish();
     }
-    onClose();
-    onDownloadComplete();
   };
 
   return (
@@ -68,10 +72,12 @@ export function OrderSheetModal({
         </button>
       </header>
 
-      <div className="rounded-[10px] border border-border-subtle bg-surface-computed p-4 mb-4 overflow-x-auto print:border-0 print:bg-white print:p-0">
-        <div id="orderSheetPages" className="flex flex-col gap-4 min-w-[820px] print:min-w-0">
+      <div className="rounded-[10px] border border-border-subtle bg-surface-computed p-4 mb-4 overflow-x-auto print:border-0 print:rounded-none print:bg-white print:p-0 print:m-0 print:overflow-visible">
+        <div id="orderSheetPages" className="flex flex-col gap-4 min-w-[820px] print:min-w-0 print:gap-0">
           {orders.map((order) => (
-            <OrderSheetTable key={order.id} order={order} />
+            <div key={order.id} className="print-order-sheet-wrap">
+              <OrderSheetTable order={order} />
+            </div>
           ))}
         </div>
       </div>

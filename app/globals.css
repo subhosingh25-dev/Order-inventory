@@ -240,24 +240,62 @@
 @media print {
   @page {
     size: A4 landscape;
-    margin: 12mm;
+    margin: 0;
   }
+  html,
   body {
+    width: 297mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
     background: #ffffff !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
   }
   .no-print {
     display: none !important;
+  }
+  .print-sheet-container,
+  .print-sheet-container * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
   }
   .print-sheet-container {
     display: block !important;
     position: static !important;
     width: 100% !important;
     max-width: none !important;
+    max-height: none !important;
+    overflow: visible !important;
     box-shadow: none !important;
     border: none !important;
+    border-radius: 0 !important;
     padding: 0 !important;
     margin: 0 !important;
     background: #ffffff !important;
+  }
+  .print-order-sheet-page {
+    width: 100% !important;
+    border: 1px solid #c8cdd5 !important;
+    box-shadow: none !important;
+    padding: 20px !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+  .print-order-sheet-wrap {
+    width: 297mm !important;
+    padding: 12mm !important;
+    box-sizing: border-box !important;
+    background: #ffffff !important;
+    page-break-after: always;
+    break-after: page;
+  }
+  .print-order-sheet-wrap:last-child {
+    page-break-after: auto;
+    break-after: auto;
   }
 }
 

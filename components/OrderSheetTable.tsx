@@ -57,7 +57,7 @@ export function OrderSheetTable({ order }: OrderSheetTableProps) {
   let renderedGrandTotalCell = false;
 
   return (
-    <div className="bg-white border border-black/25 p-5 shadow-sm print:shadow-none print:border-0 print:break-after-page last:print:break-after-auto">
+    <div className="print-order-sheet-page bg-white border border-black/25 p-5 shadow-sm print:shadow-none">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3 text-[12px] font-medium text-on-surface-variant tabular-nums">
         <span>
           <strong className="text-on-surface">{order.sku}</strong> ·{' '}

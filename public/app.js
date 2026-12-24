@@ -112,6 +112,7 @@
   const closeOrderSheetBtn = document.getElementById('closeOrderSheetBtn');
   const cancelOrderSheetBtn = document.getElementById('cancelOrderSheetBtn');
   const confirmOrderSheetPdfBtn = document.getElementById('confirmOrderSheetPdfBtn');
+  const printOrderSheetRoot = document.getElementById('printOrderSheetRoot');
 
   // WhatsApp sheet modal
   const whatsappSheetDialog = document.getElementById('whatsappSheetDialog');
@@ -1282,13 +1283,28 @@
     );
 
     const page = document.createElement('div');
-    page.className = 'bg-[#FFFFFF] border border-[#000000]/25 p-5 shadow-sm';
+    page.className = 'order-sheet-page bg-[#FFFFFF] border border-[#000000]/25 p-5 shadow-sm';
+    page.style.backgroundColor = '#FFFFFF';
+    page.style.border = '1px solid #C8CDD5';
+    page.style.padding = '20px';
+    page.style.boxSizing = 'border-box';
+    page.style.fontFamily = '"Inter", Arial, sans-serif';
 
     const meta = document.createElement('div');
     meta.className = 'flex flex-wrap items-center justify-between gap-sm mb-3 text-[12px] font-label text-on-surface-variant tabular-nums';
+    meta.style.display = 'flex';
+    meta.style.flexWrap = 'wrap';
+    meta.style.alignItems = 'center';
+    meta.style.justifyContent = 'space-between';
+    meta.style.gap = '8px';
+    meta.style.marginBottom = '12px';
+    meta.style.fontSize = '12px';
+    meta.style.color = '#646882';
     const metaLeft = document.createElement('span');
     const skuStrong = document.createElement('strong');
     skuStrong.className = 'text-on-surface';
+    skuStrong.style.color = '#181824';
+    skuStrong.style.fontWeight = '700';
     skuStrong.textContent = order.sku;
     metaLeft.appendChild(skuStrong);
     metaLeft.appendChild(document.createTextNode(` · ${order.product}`));
@@ -1296,6 +1312,8 @@
     metaRight.appendChild(document.createTextNode('Manufacturer: '));
     const mfrStrong = document.createElement('strong');
     mfrStrong.className = 'text-on-surface';
+    mfrStrong.style.color = '#181824';
+    mfrStrong.style.fontWeight = '700';
     mfrStrong.textContent = order.manufacturer;
     metaRight.appendChild(mfrStrong);
     metaRight.appendChild(document.createTextNode(' · A4 Landscape'));
@@ -1305,6 +1323,12 @@
 
     const table = document.createElement('table');
     table.className = 'w-full border-collapse text-center text-[13px] text-[#000000] tabular-nums';
+    table.style.width = '100%';
+    table.style.borderCollapse = 'collapse';
+    table.style.textAlign = 'center';
+    table.style.fontSize = '13px';
+    table.style.color = '#000000';
+    table.style.backgroundColor = '#FFFFFF';
     table.style.border = '1px solid #000000';
 
     const thead = document.createElement('thead');
@@ -1315,7 +1339,11 @@
     ['IMAGE', 'COLOR', 'SIZE', 'PIECE', 'APX WEIGHT PP', 'APX TOTAL WEIGHT', 'TOTAL'].forEach((label, idx) => {
       const th = document.createElement('th');
       th.style.border = '1px solid #000000';
-      th.style.padding = '6px 10px';
+      th.style.backgroundColor = '#FFFF00';
+      th.style.color = '#000000';
+      th.style.fontWeight = '700';
+      th.style.fontSize = '12px';
+      th.style.padding = '7px 10px';
       if (idx === 0) th.style.width = '130px';
       th.textContent = label;
       headRow.appendChild(th);
@@ -2403,6 +2431,85 @@
     });
   }
 
+  let currentOrderSheetOrders = [];
+  let pendingOrderSheetCleanup = false;
+  let closeDialogAfterPrint = false;
+
+  function populatePrintOrderSheetRoot(orders) {
+    if (!printOrderSheetRoot) return;
+    clearEl(printOrderSheetRoot);
+    orders.forEach((o) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'order-sheet-print-wrap';
+      wrap.appendChild(buildOrderSheetTable(o));
+      printOrderSheetRoot.appendChild(wrap);
+    });
+  }
+
+  function waitForImages(container, timeoutMs) {
+    if (!container) return Promise.resolve();
+    const imgs = Array.from(container.querySelectorAll('img'));
+    if (imgs.length === 0) return Promise.resolve();
+    return new Promise((resolve) => {
+      let remaining = imgs.length;
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        resolve();
+      };
+      const timer = setTimeout(finish, timeoutMs);
+      imgs.forEach((img) => {
+        const markDone = () => {
+          remaining -= 1;
+          if (remaining <= 0) {
+            clearTimeout(timer);
+            finish();
+          }
+        };
+        if (img.complete) markDone();
+        else {
+          img.addEventListener('load', markDone, { once: true });
+          img.addEventListener('error', markDone, { once: true });
+        }
+      });
+    });
+  }
+
+  function cleanupPrintOrderSheet() {
+    document.body.classList.remove('printing-order-sheet');
+    if (printOrderSheetRoot) clearEl(printOrderSheetRoot);
+    if (closeDialogAfterPrint) {
+      closeDialogAfterPrint = false;
+      if (orderSheetDialog && orderSheetDialog.open) orderSheetDialog.close();
+      showToast('Successfully downloaded');
+    }
+    pendingOrderSheetCleanup = false;
+  }
+
+  window.addEventListener('beforeprint', () => {
+    if (document.body.classList.contains('printing-order-sheet')) return;
+    let targetOrders = [];
+    if (orderSheetDialog && orderSheetDialog.open && currentOrderSheetOrders.length > 0) {
+      targetOrders = currentOrderSheetOrders;
+    } else if (whatsappSheetDialog && whatsappSheetDialog.open && currentWhatsappOrders.length > 0) {
+      targetOrders = currentWhatsappOrders;
+    } else {
+      targetOrders = getSelectedOrders();
+    }
+    if (targetOrders.length > 0) {
+      populatePrintOrderSheetRoot(targetOrders);
+      document.body.classList.add('printing-order-sheet');
+      pendingOrderSheetCleanup = true;
+    }
+  });
+
+  window.addEventListener('afterprint', () => {
+    if (pendingOrderSheetCleanup || document.body.classList.contains('printing-order-sheet')) {
+      cleanupPrintOrderSheet();
+    }
+  });
+
   if (downloadOrderSheetBtn) {
     downloadOrderSheetBtn.addEventListener('click', () => {
       const selected = getSelectedOrders();
@@ -2410,6 +2517,7 @@
         showToast('Select at least one order to download the A4 Order Sheet');
         return;
       }
+      currentOrderSheetOrders = selected;
       if (orderSheetCountBadge) {
         orderSheetCountBadge.textContent = `${selected.length} ${selected.length === 1 ? 'order' : 'orders'} selected`;
       }
@@ -2424,10 +2532,22 @@
   if (closeOrderSheetBtn) closeOrderSheetBtn.addEventListener('click', () => orderSheetDialog.close());
   if (cancelOrderSheetBtn) cancelOrderSheetBtn.addEventListener('click', () => orderSheetDialog.close());
   if (confirmOrderSheetPdfBtn) {
-    confirmOrderSheetPdfBtn.addEventListener('click', () => {
-      orderSheetDialog.close();
-      window.print();
-      showToast('Successfully downloaded');
+    confirmOrderSheetPdfBtn.addEventListener('click', async () => {
+      const targetOrders = currentOrderSheetOrders.length > 0 ? currentOrderSheetOrders : getSelectedOrders();
+      if (targetOrders.length === 0) {
+        showToast('Select at least one order to download the A4 Order Sheet');
+        return;
+      }
+      populatePrintOrderSheetRoot(targetOrders);
+      document.body.classList.add('printing-order-sheet');
+      pendingOrderSheetCleanup = true;
+      closeDialogAfterPrint = true;
+      await waitForImages(printOrderSheetRoot, 2500);
+      try {
+        window.print();
+      } catch {
+        cleanupPrintOrderSheet();
+      }
     });
   }
 
