@@ -2898,26 +2898,29 @@
           ? `${currentWhatsappOrders[0].sku || 'order'}_order_sheet.png`
           : `velvetbox_${currentWhatsappOrders.length}_orders_sheet.png`;
       const waUrl = `https://wa.me/${phoneDigits}?text=${encodeURIComponent(msg)}`;
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
 
       confirmWhatsappSheetBtn.disabled = true;
       try {
         const blob = await renderOrdersSheetPngBlob(currentWhatsappOrders);
-        const pngFile = new File([blob], fileBaseName, { type: 'image/png' });
 
-        // Mobile browsers: share exact Order Sheet image + text straight to WhatsApp
-        if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [pngFile] })) {
-          try {
-            await navigator.share({ files: [pngFile], text: msg });
-            whatsappSheetDialog.close();
-            await postActivity('Sent to WhatsApp', `Dispatched order sheet image to ${karigarName}`);
-            showToast(`Shared to ${karigarName} on WhatsApp`);
-            return;
-          } catch (err) {
-            if (err && err.name === 'AbortError') return;
+        // Mobile only: native share hands exact sheet PNG + text directly to WhatsApp app
+        if (isMobile && typeof navigator.canShare === 'function') {
+          const pngFile = new File([blob], fileBaseName, { type: 'image/png' });
+          if (navigator.canShare({ files: [pngFile] })) {
+            try {
+              await navigator.share({ files: [pngFile], text: msg });
+              whatsappSheetDialog.close();
+              await postActivity('Sent to WhatsApp', `Dispatched order sheet image to ${karigarName}`);
+              showToast(`Shared to ${karigarName} on WhatsApp`);
+              return;
+            } catch (err) {
+              if (err && err.name === 'AbortError') return;
+            }
           }
         }
 
-        // Desktop: copy exact PNG to clipboard so Ctrl+V attaches it inside WhatsApp Web/Desktop
+        // Desktop: never trigger Windows Share dialog — copy image, download PNG, and open WhatsApp Web directly
         let copiedImage = false;
         if (navigator.clipboard && typeof window.ClipboardItem !== 'undefined') {
           try {
@@ -2939,8 +2942,8 @@
         await postActivity('Sent to WhatsApp', `Dispatched order sheet image to ${karigarName}`);
         showToast(
           copiedImage
-            ? 'Sheet image copied & downloaded — paste (Ctrl+V) in WhatsApp chat!'
-            : 'Sheet image downloaded — attach it in the opened WhatsApp chat!'
+            ? 'WhatsApp Web opened & sheet image copied — press Ctrl+V to send with text!'
+            : 'WhatsApp Web opened & sheet image downloaded — attach it in chat!'
         );
       } catch {
         if (phoneDigits) {
@@ -2952,7 +2955,7 @@
         }
         whatsappSheetDialog.close();
         await postActivity('Sent to WhatsApp', `Dispatched order sheet to ${karigarName}`);
-        showToast(`Opened WhatsApp for ${karigarName}`);
+        showToast(`Opened WhatsApp Web for ${karigarName}`);
       } finally {
         confirmWhatsappSheetBtn.disabled = false;
       }

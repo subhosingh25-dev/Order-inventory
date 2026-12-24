@@ -93,34 +93,38 @@ function WhatsappSheetInner({
       return;
     }
     const cleanMsg = message.trim();
+    const isMobile =
+      typeof navigator !== 'undefined' &&
+      /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
     setExporting(true);
     try {
       const blob = await renderOrdersSheetPngBlob(orders);
-      const pngFile = new File([blob], fileBaseName, { type: 'image/png' });
 
-      // Mobile / Web Share Level 2: sends exact sheet image + text directly to WhatsApp
+      // Mobile only: native share hands exact sheet PNG + text directly to WhatsApp app
       if (
+        isMobile &&
         typeof navigator !== 'undefined' &&
-        typeof navigator.canShare === 'function' &&
-        navigator.canShare({ files: [pngFile] })
+        typeof navigator.canShare === 'function'
       ) {
-        try {
-          await navigator.share({
-            files: [pngFile],
-            text: cleanMsg,
-          });
-          await onDispatch(selectedKarigar, cleanMsg);
-          onClose();
-          return;
-        } catch (err) {
-          if (err instanceof Error && err.name === 'AbortError') {
+        const pngFile = new File([blob], fileBaseName, { type: 'image/png' });
+        if (navigator.canShare({ files: [pngFile] })) {
+          try {
+            await navigator.share({
+              files: [pngFile],
+              text: cleanMsg,
+            });
+            await onDispatch(selectedKarigar, cleanMsg);
+            onClose();
             return;
+          } catch (err) {
+            if (err instanceof Error && err.name === 'AbortError') {
+              return;
+            }
           }
-          // Fall through to desktop clipboard + wa.me flow
         }
       }
 
-      // Desktop fallback: copy exact PNG to clipboard so Ctrl+V attaches it inside WhatsApp Web/Desktop
+      // Desktop: never trigger Windows Share dialog — copy exact PNG, download it, and open WhatsApp Web directly
       let copiedImage = false;
       if (
         typeof navigator !== 'undefined' &&
@@ -141,8 +145,8 @@ function WhatsappSheetInner({
       await onDispatch(selectedKarigar, cleanMsg);
       onNotify(
         copiedImage
-          ? 'Sheet image copied & downloaded — paste (Ctrl+V) in WhatsApp chat!'
-          : 'Sheet image downloaded — attach it in the opened WhatsApp chat!'
+          ? 'WhatsApp Web opened & sheet image copied — press Ctrl+V to send with text!'
+          : 'WhatsApp Web opened & sheet image downloaded — attach it in chat!'
       );
       onClose();
     } catch {
