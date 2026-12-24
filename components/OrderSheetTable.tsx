@@ -39,7 +39,7 @@ export function OrderSheetTable({ order }: OrderSheetTableProps) {
     grp.items.push(v);
   }
 
-  const totalDataRows = variants.length + 1; // +1 for trailing blank row
+  const totalDataRows = variants.length;
   const grandTotal = colorGroups.reduce(
     (sum, g) =>
       sum +
@@ -177,13 +177,6 @@ export function OrderSheetTable({ order }: OrderSheetTableProps) {
             });
           })}
 
-          <tr className="h-[26px]">
-            <td className="border border-black" />
-            <td className="border border-black" />
-            <td className="border border-black" />
-            <td className="border border-black" />
-            <td className="border border-black" />
-          </tr>
         </tbody>
       </table>
     </div>

@@ -46,7 +46,7 @@ function DeliveryInner({
   const [logs, setLogs] = useState<DeliveryLogEntry[]>(() =>
     order.deliveryLogs.map((l) => ({ ...l }))
   );
-  const [date, setDate] = useState('2026-12-21');
+  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [status, setStatus] = useState<OrderStatus>(() =>
     order.status === 'Ordered' || order.status === 'Pending'
       ? 'Partial Delivered'
@@ -107,22 +107,35 @@ function DeliveryInner({
     }
   };
 
-  const handleAddBatch = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const buildPendingEntry = (): DeliveryLogEntry | null => {
     const numPcs = parseInt(pcs, 10) || 0;
     const numWeight = parseFloat(weight) || 0;
-    const nextLogs = [...logs];
-    if (numPcs > 0 || numWeight > 0 || billName) {
-      nextLogs.push({
-        id: `del-${Date.now()}`,
-        date: date || '2026-12-21',
-        pcs: numPcs,
-        weight: numWeight,
-        bill: billName || 'challan_uploaded.pdf',
-        billUrl: billUrl || undefined,
-        note: note.trim(),
-      });
+    const cleanNote = note.trim();
+    if (!(numPcs > 0 || numWeight > 0 || billName || billUrl || cleanNote)) {
+      return null;
     }
+    return {
+      id: `del-${Date.now()}`,
+      date: date || new Date().toISOString().slice(0, 10),
+      pcs: numPcs,
+      weight: numWeight,
+      bill: billName || '',
+      billUrl: billUrl || undefined,
+      note: cleanNote,
+    };
+  };
+
+  const handleAddBatch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (uploading) {
+      onNotify('Please wait for bill upload to finish');
+      return;
+    }
+    const pending = buildPendingEntry();
+    const nextLogs = pending ? [...logs, pending] : [...logs];
+    const numPcs = pending?.pcs || 0;
+    const numWeight = pending?.weight || 0;
+    const billText = pending?.bill ? ` · Bill: ${pending.bill}` : '';
     setSaving(true);
     try {
       await onUpdateOrder(order.id, {
@@ -130,7 +143,7 @@ function DeliveryInner({
         variants,
         deliveryLogs: nextLogs,
         activityAction: 'Delivery Updated',
-        activityDetails: `${order.sku} · +${numPcs} pcs (${numWeight} g) · ${status}`,
+        activityDetails: `${order.sku} · +${numPcs} pcs (${numWeight} g)${billText} · ${status}`,
       });
       setLogs(nextLogs);
       setPcs('');
@@ -138,24 +151,45 @@ function DeliveryInner({
       setBillName('');
       setBillUrl('');
       setNote('');
-      onNotify(`${order.sku} batch added · ${status}`);
+      onNotify(
+        pending?.bill
+          ? `${order.sku} bill & delivery saved · ${status}`
+          : `${order.sku} batch added · ${status}`
+      );
     } finally {
       setSaving(false);
     }
   };
 
   const handleSave = async () => {
+    if (uploading) {
+      onNotify('Please wait for bill upload to finish');
+      return;
+    }
+    const pending = buildPendingEntry();
+    const nextLogs = pending ? [...logs, pending] : [...logs];
+    const billText = pending?.bill ? ` · Bill: ${pending.bill}` : '';
     setSaving(true);
     try {
       await onUpdateOrder(order.id, {
         status,
         variants,
-        deliveryLogs: logs,
-        activityAction: 'Delivery Saved',
-        activityDetails: `${order.sku} · Status set to ${status}`,
+        deliveryLogs: nextLogs,
+        activityAction: pending?.bill ? 'Bill Uploaded' : 'Delivery Saved',
+        activityDetails: `${order.sku} · ${pending ? `+${pending.pcs} pcs (${pending.weight} g)${billText} · ` : ''}Status set to ${status}`,
       });
+      setLogs(nextLogs);
+      setPcs('');
+      setWeight('');
+      setBillName('');
+      setBillUrl('');
+      setNote('');
       onClose();
-      onNotify(`${order.sku} delivery saved · ${status}`);
+      onNotify(
+        pending?.bill
+          ? `${order.sku} bill saved to history`
+          : `${order.sku} delivery saved · ${status}`
+      );
     } finally {
       setSaving(false);
     }
@@ -406,7 +440,9 @@ function DeliveryInner({
                 >
                   {uploading
                     ? 'Uploading...'
-                    : billName || 'Upload manufacturer bill'}
+                    : billName
+                      ? `${billName} (ready — click Save)`
+                      : 'Upload manufacturer bill'}
                 </span>
                 <span className="text-label-sm text-on-surface-variant">
                   PDF, PNG or JPG · Max 5 MB
@@ -510,7 +546,7 @@ function DeliveryInner({
                       ) : (
                         <button
                           type="button"
-                          onClick={() => onNotify('Successfully downloaded')}
+                          onClick={() => onNotify('Bill file link not available')}
                           className="w-6 h-6 rounded-full bg-surface-muted text-on-surface-variant inline-flex items-center justify-center hover:bg-nav-hover hover:text-primary transition-colors cursor-pointer"
                           aria-label={`Download ${entry.bill}`}
                         >
@@ -537,7 +573,7 @@ function DeliveryInner({
         <button
           id="saveDeliveryDialogBtn"
           type="button"
-          disabled={saving}
+          disabled={saving || uploading}
           onClick={handleSave}
           className="inline-flex items-center justify-center bg-on-surface text-surface px-5 py-2 rounded-[10px] hover:bg-on-surface/90 cursor-pointer disabled:opacity-60"
         >

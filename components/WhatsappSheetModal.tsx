@@ -1,9 +1,13 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { CheckCircle2, Circle, MessageCircle, X } from 'lucide-react';
+import { CheckCircle2, Circle, Download, MessageCircle, X } from 'lucide-react';
 import { ModalShell } from './ModalShell';
 import { OrderSheetTable } from './OrderSheetTable';
+import {
+  renderOrdersSheetPngBlob,
+  triggerBlobDownload,
+} from '@/lib/orderSheetImage';
 import type { ManufacturerRecord, OrderRecord } from '@/lib/types';
 
 interface WhatsappSheetModalProps {
@@ -56,6 +60,12 @@ function WhatsappSheetInner({
     buildOrderMessage(orders, initialMatch?.name)
   );
   const [hintError, setHintError] = useState(false);
+  const [exporting, setExporting] = useState(false);
+
+  const fileBaseName =
+    orders.length === 1
+      ? `${orders[0].sku || 'order'}_order_sheet.png`
+      : `velvetbox_${orders.length}_orders_sheet.png`;
 
   const waHref = useMemo(() => {
     if (!selectedKarigar) return '';
@@ -63,22 +73,85 @@ function WhatsappSheetInner({
     return `https://wa.me/${phoneDigits}?text=${encodeURIComponent(message.trim())}`;
   }, [selectedKarigar, message]);
 
-  const handleSend = async (
-    e: React.MouseEvent<HTMLAnchorElement | HTMLButtonElement>
-  ) => {
+  const handleDownloadImage = async () => {
+    setExporting(true);
+    try {
+      const blob = await renderOrdersSheetPngBlob(orders);
+      triggerBlobDownload(blob, fileBaseName);
+      onNotify('Order sheet image downloaded');
+    } catch {
+      onNotify('Could not generate order sheet image');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleSend = async () => {
     if (!selectedKarigar) {
-      e.preventDefault();
       setHintError(true);
       onNotify('Please select a karigar first');
       return;
     }
+    const cleanMsg = message.trim();
+    setExporting(true);
     try {
-      await navigator.clipboard.writeText(message.trim());
+      const blob = await renderOrdersSheetPngBlob(orders);
+      const pngFile = new File([blob], fileBaseName, { type: 'image/png' });
+
+      // Mobile / Web Share Level 2: sends exact sheet image + text directly to WhatsApp
+      if (
+        typeof navigator !== 'undefined' &&
+        typeof navigator.canShare === 'function' &&
+        navigator.canShare({ files: [pngFile] })
+      ) {
+        try {
+          await navigator.share({
+            files: [pngFile],
+            text: cleanMsg,
+          });
+          await onDispatch(selectedKarigar, cleanMsg);
+          onClose();
+          return;
+        } catch (err) {
+          if (err instanceof Error && err.name === 'AbortError') {
+            return;
+          }
+          // Fall through to desktop clipboard + wa.me flow
+        }
+      }
+
+      // Desktop fallback: copy exact PNG to clipboard so Ctrl+V attaches it inside WhatsApp Web/Desktop
+      let copiedImage = false;
+      if (
+        typeof navigator !== 'undefined' &&
+        navigator.clipboard &&
+        typeof window.ClipboardItem !== 'undefined'
+      ) {
+        try {
+          await navigator.clipboard.write([
+            new window.ClipboardItem({ 'image/png': blob }),
+          ]);
+          copiedImage = true;
+        } catch {
+          copiedImage = false;
+        }
+      }
+      triggerBlobDownload(blob, fileBaseName);
+      window.open(waHref, '_blank', 'noopener,noreferrer');
+      await onDispatch(selectedKarigar, cleanMsg);
+      onNotify(
+        copiedImage
+          ? 'Sheet image copied & downloaded — paste (Ctrl+V) in WhatsApp chat!'
+          : 'Sheet image downloaded — attach it in the opened WhatsApp chat!'
+      );
+      onClose();
     } catch {
-      // clipboard optional
+      window.open(waHref, '_blank', 'noopener,noreferrer');
+      await onDispatch(selectedKarigar, cleanMsg);
+      onClose();
+    } finally {
+      setExporting(false);
     }
-    await onDispatch(selectedKarigar, message.trim());
-    onClose();
   };
 
   return (
@@ -225,9 +298,9 @@ function WhatsappSheetInner({
 
       <footer className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-divider">
         <span className="text-label-sm text-on-surface-variant">
-          Includes exact A4 Landscape PDF sheet + WhatsApp order summary
+          Mobile shares image + text directly · Desktop copies &amp; downloads image to paste (Ctrl+V) in chat
         </span>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <button
             id="cancelWhatsappSheetBtn"
             type="button"
@@ -236,29 +309,28 @@ function WhatsappSheetInner({
           >
             <span className="text-label-lg">Close</span>
           </button>
-          {selectedKarigar ? (
-            <a
-              id="confirmWhatsappSheetBtn"
-              href={waHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={handleSend}
-              className="inline-flex items-center justify-center gap-2 bg-whatsapp-green text-surface px-5 py-2 rounded-[10px] hover:bg-whatsapp-green/90 cursor-pointer"
-            >
-              <MessageCircle className="w-4 h-4 shrink-0" />
-              <span className="text-label-lg">Send on WhatsApp</span>
-            </a>
-          ) : (
-            <button
-              id="confirmWhatsappSheetBtn"
-              type="button"
-              onClick={handleSend}
-              className="inline-flex items-center justify-center gap-2 bg-whatsapp-green text-surface px-5 py-2 rounded-[10px] hover:bg-whatsapp-green/90 cursor-pointer"
-            >
-              <MessageCircle className="w-4 h-4 shrink-0" />
-              <span className="text-label-lg">Send on WhatsApp</span>
-            </button>
-          )}
+          <button
+            id="downloadWhatsappSheetPngBtn"
+            type="button"
+            disabled={exporting}
+            onClick={handleDownloadImage}
+            className="inline-flex items-center justify-center gap-2 bg-surface text-on-surface border border-border-subtle px-5 py-2 rounded-[10px] hover:bg-surface-hover cursor-pointer disabled:opacity-60"
+          >
+            <Download className="w-4 h-4 shrink-0" />
+            <span className="text-label-lg">Download Image</span>
+          </button>
+          <button
+            id="confirmWhatsappSheetBtn"
+            type="button"
+            disabled={exporting}
+            onClick={handleSend}
+            className="inline-flex items-center justify-center gap-2 bg-whatsapp-green text-surface px-5 py-2 rounded-[10px] hover:bg-whatsapp-green/90 cursor-pointer disabled:opacity-60"
+          >
+            <MessageCircle className="w-4 h-4 shrink-0" />
+            <span className="text-label-lg">
+              {exporting ? 'Preparing...' : 'Send on WhatsApp'}
+            </span>
+          </button>
         </div>
       </footer>
     </>

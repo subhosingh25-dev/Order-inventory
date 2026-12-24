@@ -123,6 +123,7 @@
   const selectedKarigarHint = document.getElementById('selectedKarigarHint');
   const closeWhatsappSheetBtn = document.getElementById('closeWhatsappSheetBtn');
   const cancelWhatsappSheetBtn = document.getElementById('cancelWhatsappSheetBtn');
+  const downloadWhatsappSheetPngBtn = document.getElementById('downloadWhatsappSheetPngBtn');
   const confirmWhatsappSheetBtn = document.getElementById('confirmWhatsappSheetBtn');
 
   // Manufacturers view & modal
@@ -1048,8 +1049,9 @@
       const targetUrl = safeUrl(entry.bill_url || '');
       if (targetUrl) {
         window.open(targetUrl, '_blank', 'noopener,noreferrer');
+      } else {
+        showToast('Bill file link not available');
       }
-      showToast('Successfully downloaded');
     });
     wrap.appendChild(dlBtn);
     return wrap;
@@ -1276,7 +1278,7 @@
       groupMap.get(key).items.push(v);
     });
 
-    const totalDataRows = variants.length + 1;
+    const totalDataRows = variants.length;
     const grandTotal = colorGroups.reduce(
       (sum, g) => sum + g.items.reduce((s, it) => s + (parseInt(it.ordered, 10) || 0) * (it.weightPp !== undefined ? parseFloat(it.weightPp) : wtPerPc), 0),
       0
@@ -1458,17 +1460,252 @@
       });
     });
 
-    const blankRow = document.createElement('tr');
-    blankRow.style.height = '26px';
-    for (let i = 0; i < 5; i++) {
-      const td = document.createElement('td');
-      td.style.border = '1px solid #000000';
-      blankRow.appendChild(td);
-    }
-    tbody.appendChild(blankRow);
     table.appendChild(tbody);
     page.appendChild(table);
     return page;
+  }
+
+  function loadCorsImage(src) {
+    return new Promise((resolve) => {
+      if (!src) {
+        resolve(null);
+        return;
+      }
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      const timer = setTimeout(() => resolve(null), 3500);
+      img.onload = () => {
+        clearTimeout(timer);
+        resolve(img);
+      };
+      img.onerror = () => {
+        clearTimeout(timer);
+        resolve(null);
+      };
+      img.src = src;
+    });
+  }
+
+  function drawCoverImage(ctx, img, x, y, size) {
+    const iw = img.naturalWidth || img.width;
+    const ih = img.naturalHeight || img.height;
+    if (!iw || !ih) return;
+    const ratio = Math.max(size / iw, size / ih);
+    const nw = iw * ratio;
+    const nh = ih * ratio;
+    const ox = x + (size - nw) / 2;
+    const oy = y + (size - nh) / 2;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, size, size);
+    ctx.clip();
+    ctx.drawImage(img, ox, oy, nw, nh);
+    ctx.restore();
+  }
+
+  async function renderOrdersSheetPngBlob(orders) {
+    const scale = 2;
+    const outerPad = 20;
+    const cardPad = 20;
+    const cardGap = 20;
+    const metaH = 26;
+    const headH = 34;
+    const colWidths = [136, 128, 92, 96, 148, 184, 136];
+    const tableW = colWidths.reduce((s, w) => s + w, 0);
+    const cardW = tableW + cardPad * 2;
+    const canvasW = cardW + outerPad * 2;
+
+    const prepared = await Promise.all(
+      orders.map(async (order) => {
+        const wtPerPc =
+          Number(order.weight_per_pc) > 0
+            ? Number(order.weight_per_pc)
+            : Number(order.total_pcs) > 0
+              ? Number(order.total_weight) / Number(order.total_pcs)
+              : 0;
+        const variants =
+          Array.isArray(order.variants) && order.variants.length > 0
+            ? order.variants
+            : [{ color: order.color || 'Silver', size: order.sizes || 'Standard', ordered: order.total_pcs, weightPp: wtPerPc }];
+
+        const colorGroups = [];
+        const groupMap = new Map();
+        variants.forEach((v) => {
+          const key = String(v.color || 'Silver').toUpperCase();
+          if (!groupMap.has(key)) {
+            const g = { color: key, items: [] };
+            groupMap.set(key, g);
+            colorGroups.push(g);
+          }
+          groupMap.get(key).items.push(v);
+        });
+        const grandTotal = colorGroups.reduce(
+          (sum, g) =>
+            sum +
+            g.items.reduce(
+              (s, it) => s + (parseInt(it.ordered, 10) || 0) * (it.weightPp !== undefined ? parseFloat(it.weightPp) : wtPerPc),
+              0
+            ),
+          0
+        );
+        const bodyH = Math.max(variants.length * 36, 128);
+        const cardH = cardPad * 2 + metaH + headH + bodyH;
+        const imgUrl = safeUrl(order.image_url);
+        const img = imgUrl ? await loadCorsImage(imgUrl) : null;
+        return { order, variants, colorGroups, wtPerPc, grandTotal, bodyH, cardH, img };
+      })
+    );
+
+    const canvasH =
+      outerPad * 2 +
+      prepared.reduce((sum, p) => sum + p.cardH, 0) +
+      Math.max(0, prepared.length - 1) * cardGap;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = canvasW * scale;
+    canvas.height = canvasH * scale;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas not supported');
+    ctx.scale(scale, scale);
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, canvasW, canvasH);
+
+    let y = outerPad;
+    const headers = ['IMAGE', 'COLOR', 'SIZE', 'PIECE', 'APX WEIGHT PP', 'APX TOTAL WEIGHT', 'TOTAL'];
+
+    prepared.forEach((item) => {
+      const xCard = outerPad;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(xCard, y, cardW, item.cardH);
+      ctx.strokeStyle = '#C8CDD5';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(xCard + 0.5, y + 0.5, cardW - 1, item.cardH - 1);
+
+      const xTable = xCard + cardPad;
+      const yMeta = y + cardPad + 14;
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      ctx.font = '700 13px Inter, Arial, sans-serif';
+      ctx.fillStyle = '#181824';
+      ctx.fillText(item.order.sku || '', xTable, yMeta);
+      const skuW = ctx.measureText(item.order.sku || '').width;
+      ctx.font = '500 13px Inter, Arial, sans-serif';
+      ctx.fillStyle = '#646882';
+      ctx.fillText(` · ${item.order.product || ''}`, xTable + skuW, yMeta);
+
+      const rightPrefix = 'Manufacturer: ';
+      const rightMfr = item.order.manufacturer || '';
+      const rightSuffix = ' · A4 Landscape';
+      ctx.textAlign = 'right';
+      ctx.font = '500 13px Inter, Arial, sans-serif';
+      const sufW = ctx.measureText(rightSuffix).width;
+      ctx.fillStyle = '#646882';
+      ctx.fillText(rightSuffix, xTable + tableW, yMeta);
+      ctx.font = '700 13px Inter, Arial, sans-serif';
+      const mfrW = ctx.measureText(rightMfr).width;
+      ctx.fillStyle = '#181824';
+      ctx.fillText(rightMfr, xTable + tableW - sufW, yMeta);
+      ctx.font = '500 13px Inter, Arial, sans-serif';
+      ctx.fillStyle = '#646882';
+      ctx.fillText(rightPrefix, xTable + tableW - sufW - mfrW, yMeta);
+
+      const yHead = y + cardPad + metaH;
+      const yBody = yHead + headH;
+
+      ctx.fillStyle = '#FFFF00';
+      ctx.fillRect(xTable, yHead, tableW, headH);
+      ctx.font = '700 12px Inter, Arial, sans-serif';
+      ctx.fillStyle = '#000000';
+      ctx.textAlign = 'center';
+      let cx = xTable;
+      headers.forEach((label, idx) => {
+        const cw = colWidths[idx];
+        ctx.fillText(label, cx + cw / 2, yHead + headH / 2);
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(cx + 0.5, yHead + 0.5, cw, headH);
+        cx += cw;
+      });
+
+      const colX = (i) => xTable + colWidths.slice(0, i).reduce((s, w) => s + w, 0);
+
+      ctx.strokeStyle = '#000000';
+      ctx.strokeRect(colX(0) + 0.5, yBody + 0.5, colWidths[0], item.bodyH);
+      const imgSize = 112;
+      const imgX = colX(0) + (colWidths[0] - imgSize) / 2;
+      const imgY = yBody + (item.bodyH - imgSize) / 2;
+      if (item.img) {
+        drawCoverImage(ctx, item.img, imgX, imgY, imgSize);
+      } else {
+        ctx.fillStyle = '#EEE8DD';
+        ctx.fillRect(imgX, imgY, imgSize, imgSize);
+        ctx.font = '500 11px Inter, Arial, sans-serif';
+        ctx.fillStyle = '#646882';
+        ctx.textAlign = 'center';
+        ctx.fillText('NO IMAGE', imgX + imgSize / 2, imgY + imgSize / 2);
+      }
+
+      ctx.strokeStyle = '#000000';
+      ctx.strokeRect(colX(6) + 0.5, yBody + 0.5, colWidths[6], item.bodyH);
+      ctx.font = '700 13px Inter, Arial, sans-serif';
+      ctx.fillStyle = '#000000';
+      ctx.textAlign = 'center';
+      ctx.fillText(item.grandTotal.toFixed(1), colX(6) + colWidths[6] / 2, yBody + item.bodyH / 2);
+
+      const rowH = item.bodyH / Math.max(1, item.variants.length);
+      let ry = yBody;
+      item.colorGroups.forEach((grp) => {
+        const gh = grp.items.length * rowH;
+        const gWpp = grp.items[0] && grp.items[0].weightPp !== undefined ? parseFloat(grp.items[0].weightPp) : item.wtPerPc;
+        const gWt = grp.items.reduce(
+          (s, it) => s + (parseInt(it.ordered, 10) || 0) * (it.weightPp !== undefined ? parseFloat(it.weightPp) : item.wtPerPc),
+          0
+        );
+
+        ctx.strokeRect(colX(1) + 0.5, ry + 0.5, colWidths[1], gh);
+        ctx.font = '500 13px Inter, Arial, sans-serif';
+        ctx.fillStyle = '#000000';
+        ctx.fillText(grp.color, colX(1) + colWidths[1] / 2, ry + gh / 2);
+
+        ctx.strokeRect(colX(4) + 0.5, ry + 0.5, colWidths[4], gh);
+        ctx.fillText(gWpp.toFixed(1), colX(4) + colWidths[4] / 2, ry + gh / 2);
+
+        ctx.strokeRect(colX(5) + 0.5, ry + 0.5, colWidths[5], gh);
+        ctx.fillText(gWt.toFixed(1), colX(5) + colWidths[5] / 2, ry + gh / 2);
+
+        grp.items.forEach((it, idx) => {
+          const yRow = ry + idx * rowH;
+          ctx.strokeRect(colX(2) + 0.5, yRow + 0.5, colWidths[2], rowH);
+          ctx.fillText(String(it.size), colX(2) + colWidths[2] / 2, yRow + rowH / 2);
+
+          ctx.strokeRect(colX(3) + 0.5, yRow + 0.5, colWidths[3], rowH);
+          ctx.fillText(String(it.ordered), colX(3) + colWidths[3] / 2, yRow + rowH / 2);
+        });
+
+        ry += gh;
+      });
+
+      y += item.cardH + cardGap;
+    });
+
+    return await new Promise((resolve, reject) => {
+      canvas.toBlob((blob) => {
+        if (blob) resolve(blob);
+        else reject(new Error('Failed to create order sheet image'));
+      }, 'image/png');
+    });
+  }
+
+  function triggerBlobDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   // ---- WhatsApp Dispatch ----
@@ -2329,8 +2566,8 @@
         const cdnUrl = await uploadToImageKit(file);
         uploadedBillName = file.name;
         uploadedBillUrl = cdnUrl;
-        if (deliveryBillName) deliveryBillName.textContent = file.name;
-        showToast('Bill uploaded');
+        if (deliveryBillName) deliveryBillName.textContent = `${file.name} (ready — click Save)`;
+        showToast('Bill uploaded — click Save to record in history');
       } catch (err) {
         uploadedBillName = '';
         uploadedBillUrl = '';
@@ -2342,6 +2579,25 @@
     });
   }
 
+  function buildPendingDeliveryEntry() {
+    const pcs = parseInt(deliveryPcsInput ? deliveryPcsInput.value : '0', 10) || 0;
+    const weight = parseFloat(deliveryWeightInput ? deliveryWeightInput.value : '0') || 0;
+    const date = (deliveryDateInput ? deliveryDateInput.value : '') || new Date().toISOString().slice(0, 10);
+    const note = (deliveryNoteInput ? deliveryNoteInput.value : '').trim();
+    if (!(pcs > 0 || weight > 0 || uploadedBillName || uploadedBillUrl || note)) {
+      return null;
+    }
+    return {
+      id: `del-${Date.now()}`,
+      date,
+      pcs,
+      weight,
+      bill: uploadedBillName || '',
+      bill_url: uploadedBillUrl || '',
+      note,
+    };
+  }
+
   if (deliveryEntryForm) {
     deliveryEntryForm.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -2350,26 +2606,13 @@
         showToast('Please wait for bill upload to finish');
         return;
       }
-      const pcs = parseInt(deliveryPcsInput ? deliveryPcsInput.value : '0', 10) || 0;
-      const weight = parseFloat(deliveryWeightInput ? deliveryWeightInput.value : '0') || 0;
-      const date = (deliveryDateInput ? deliveryDateInput.value : '') || new Date().toISOString().slice(0, 10);
       const nextStatus = (deliveryStatusSelect ? deliveryStatusSelect.value : '') || 'Partial Delivered';
-      const note = (deliveryNoteInput ? deliveryNoteInput.value : '').trim();
-
+      const pending = buildPendingDeliveryEntry();
       const nextLogs = Array.isArray(activeDeliveryOrder.delivery_logs)
         ? activeDeliveryOrder.delivery_logs.slice()
         : [];
-      if (pcs > 0 || weight > 0 || uploadedBillName) {
-        nextLogs.push({
-          id: `del-${Date.now()}`,
-          date,
-          pcs,
-          weight,
-          bill: uploadedBillName || '',
-          bill_url: uploadedBillUrl || '',
-          note,
-        });
-      }
+      if (pending) nextLogs.push(pending);
+      const billNote = pending && pending.bill ? ` · Bill: ${pending.bill}` : '';
 
       try {
         const res = await apiFetch(`/api/orders/${encodeURIComponent(activeDeliveryOrder.id)}`, {
@@ -2379,13 +2622,17 @@
             variants: draftDeliveryVariants,
             delivery_logs: nextLogs,
             activityAction: 'Delivery Updated',
-            activityDetails: `${activeDeliveryOrder.sku} · +${pcs} pcs (${weight} g) · ${nextStatus}`,
+            activityDetails: `${activeDeliveryOrder.sku} · +${pending ? pending.pcs : 0} pcs (${pending ? pending.weight : 0} g)${billNote} · ${nextStatus}`,
           },
         });
         activeDeliveryOrder = res.order;
         await refreshOrders();
         openDeliveryModal(activeDeliveryOrder);
-        showToast(`${activeDeliveryOrder.sku} batch added · ${nextStatus}`);
+        showToast(
+          pending && pending.bill
+            ? `${activeDeliveryOrder.sku} bill & delivery saved · ${nextStatus}`
+            : `${activeDeliveryOrder.sku} batch added · ${nextStatus}`
+        );
       } catch (err) {
         showToast(err.message || 'Could not update delivery');
       }
@@ -2395,21 +2642,42 @@
   if (saveDeliveryDialogBtn) {
     saveDeliveryDialogBtn.addEventListener('click', async () => {
       if (!activeDeliveryOrder) return;
+      if (isBillUploading) {
+        showToast('Please wait for bill upload to finish');
+        return;
+      }
       const nextStatus = (deliveryStatusSelect ? deliveryStatusSelect.value : '') || 'Partial Delivered';
+      const pending = buildPendingDeliveryEntry();
+      const nextLogs = Array.isArray(activeDeliveryOrder.delivery_logs)
+        ? activeDeliveryOrder.delivery_logs.slice()
+        : [];
+      if (pending) nextLogs.push(pending);
+      const billNote = pending && pending.bill ? ` · Bill: ${pending.bill}` : '';
+
       try {
         const sku = activeDeliveryOrder.sku;
-        await apiFetch(`/api/orders/${encodeURIComponent(activeDeliveryOrder.id)}`, {
+        const res = await apiFetch(`/api/orders/${encodeURIComponent(activeDeliveryOrder.id)}`, {
           method: 'PATCH',
           body: {
             status: nextStatus,
             variants: draftDeliveryVariants,
-            activityAction: 'Delivery Saved',
-            activityDetails: `${sku} · Status set to ${nextStatus}`,
+            delivery_logs: nextLogs,
+            activityAction: pending && pending.bill ? 'Bill Uploaded' : 'Delivery Saved',
+            activityDetails: `${sku} · ${pending ? `+${pending.pcs} pcs (${pending.weight} g)${billNote} · ` : ''}Status set to ${nextStatus}`,
           },
         });
+        activeDeliveryOrder = res.order;
+        uploadedBillName = '';
+        uploadedBillUrl = '';
+        if (deliveryBillInput) deliveryBillInput.value = '';
+        if (deliveryBillName) deliveryBillName.textContent = 'Upload manufacturer bill';
         await refreshOrders();
         if (deliveryDialog) deliveryDialog.close();
-        showToast(`${sku} delivery saved · ${nextStatus}`);
+        showToast(
+          pending && pending.bill
+            ? `${sku} bill saved to history`
+            : `${sku} delivery saved · ${nextStatus}`
+        );
       } catch (err) {
         showToast(err.message || 'Could not save delivery');
       }
@@ -2593,6 +2861,25 @@
 
   if (closeWhatsappSheetBtn) closeWhatsappSheetBtn.addEventListener('click', () => whatsappSheetDialog.close());
   if (cancelWhatsappSheetBtn) cancelWhatsappSheetBtn.addEventListener('click', () => whatsappSheetDialog.close());
+  if (downloadWhatsappSheetPngBtn) {
+    downloadWhatsappSheetPngBtn.addEventListener('click', async () => {
+      if (currentWhatsappOrders.length === 0) return;
+      const fileBaseName =
+        currentWhatsappOrders.length === 1
+          ? `${currentWhatsappOrders[0].sku || 'order'}_order_sheet.png`
+          : `velvetbox_${currentWhatsappOrders.length}_orders_sheet.png`;
+      downloadWhatsappSheetPngBtn.disabled = true;
+      try {
+        const blob = await renderOrdersSheetPngBlob(currentWhatsappOrders);
+        triggerBlobDownload(blob, fileBaseName);
+        showToast('Order sheet image downloaded');
+      } catch {
+        showToast('Could not generate order sheet image');
+      } finally {
+        downloadWhatsappSheetPngBtn.disabled = false;
+      }
+    });
+  }
   if (confirmWhatsappSheetBtn) {
     confirmWhatsappSheetBtn.addEventListener('click', async () => {
       if (!selectedKarigar) {
@@ -2606,23 +2893,69 @@
       const msg = (whatsappSheetMessage ? whatsappSheetMessage.value : '').trim();
       const phoneDigits = String(selectedKarigar.phone || '').replace(/\D/g, '');
       const karigarName = selectedKarigar.name;
-      whatsappSheetDialog.close();
-      if (msg && navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(msg).catch(() => {});
-      }
-      if (msg && phoneDigits) {
-        try {
-          window.open(
-            `https://wa.me/${phoneDigits}?text=${encodeURIComponent(msg)}`,
-            '_blank',
-            'noopener,noreferrer'
-          );
-        } catch {
-          // Ignore popup blockers
+      const fileBaseName =
+        currentWhatsappOrders.length === 1
+          ? `${currentWhatsappOrders[0].sku || 'order'}_order_sheet.png`
+          : `velvetbox_${currentWhatsappOrders.length}_orders_sheet.png`;
+      const waUrl = `https://wa.me/${phoneDigits}?text=${encodeURIComponent(msg)}`;
+
+      confirmWhatsappSheetBtn.disabled = true;
+      try {
+        const blob = await renderOrdersSheetPngBlob(currentWhatsappOrders);
+        const pngFile = new File([blob], fileBaseName, { type: 'image/png' });
+
+        // Mobile browsers: share exact Order Sheet image + text straight to WhatsApp
+        if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [pngFile] })) {
+          try {
+            await navigator.share({ files: [pngFile], text: msg });
+            whatsappSheetDialog.close();
+            await postActivity('Sent to WhatsApp', `Dispatched order sheet image to ${karigarName}`);
+            showToast(`Shared to ${karigarName} on WhatsApp`);
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
         }
+
+        // Desktop: copy exact PNG to clipboard so Ctrl+V attaches it inside WhatsApp Web/Desktop
+        let copiedImage = false;
+        if (navigator.clipboard && typeof window.ClipboardItem !== 'undefined') {
+          try {
+            await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blob })]);
+            copiedImage = true;
+          } catch {
+            copiedImage = false;
+          }
+        }
+        triggerBlobDownload(blob, fileBaseName);
+        if (phoneDigits) {
+          try {
+            window.open(waUrl, '_blank', 'noopener,noreferrer');
+          } catch {
+            // Ignore popup blockers
+          }
+        }
+        whatsappSheetDialog.close();
+        await postActivity('Sent to WhatsApp', `Dispatched order sheet image to ${karigarName}`);
+        showToast(
+          copiedImage
+            ? 'Sheet image copied & downloaded — paste (Ctrl+V) in WhatsApp chat!'
+            : 'Sheet image downloaded — attach it in the opened WhatsApp chat!'
+        );
+      } catch {
+        if (phoneDigits) {
+          try {
+            window.open(waUrl, '_blank', 'noopener,noreferrer');
+          } catch {
+            // Ignore popup blockers
+          }
+        }
+        whatsappSheetDialog.close();
+        await postActivity('Sent to WhatsApp', `Dispatched order sheet to ${karigarName}`);
+        showToast(`Opened WhatsApp for ${karigarName}`);
+      } finally {
+        confirmWhatsappSheetBtn.disabled = false;
       }
-      await postActivity('Sent to WhatsApp', `Dispatched order sheet to ${karigarName}`);
-      showToast(`Sent to ${karigarName} on WhatsApp`);
     });
   }
 

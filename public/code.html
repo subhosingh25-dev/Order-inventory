@@ -1271,10 +1271,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     </div>
 
     <footer class="flex flex-wrap items-center justify-between gap-md pt-md border-t border-divider">
-      <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Includes exact A4 Landscape PDF sheet + WhatsApp order summary</span>
-      <div class="flex items-center gap-md">
+      <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Mobile shares image + text directly · Desktop copies &amp; downloads image to paste (Ctrl+V) in chat</span>
+      <div class="flex flex-wrap items-center gap-md">
         <button id="cancelWhatsappSheetBtn" type="button" class="inline-flex items-center justify-center bg-surface text-on-surface border border-border-subtle px-xl py-sm rounded-md hover:bg-surface-hover">
           <span data-design-text-token="label-lg" class="font-label text-label-lg">Close</span>
+        </button>
+        <button id="downloadWhatsappSheetPngBtn" type="button" class="inline-flex items-center justify-center gap-xs bg-surface text-on-surface border border-border-subtle px-xl py-sm rounded-md hover:bg-surface-hover">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">download</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Download Image</span>
         </button>
         <button id="confirmWhatsappSheetBtn" type="button" class="inline-flex items-center justify-center gap-sm bg-whatsapp-green text-surface px-xl py-sm rounded-md hover:bg-whatsapp-green/90">
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
