@@ -1,6 +1,9 @@
 (function () {
   'use strict';
 
+  // ---- Theme Preference (UI preference only; zero app data or auth in localStorage) ----
+  const THEME_STORAGE_KEY = 'velvetBoxThemeV1';
+
   // ---- DOM references (matching /public/code.html verbatim) ----
   const loginGate = document.getElementById('loginGate');
   const appShell = document.getElementById('appShell');
@@ -17,23 +20,37 @@
   const gateWelcomeTitle = document.getElementById('gate-welcome-title');
   const gateWelcomeSubtitle = document.getElementById('gate-welcome-subtitle');
 
+  // Header Navigation & Profile Dropdown
+  const navBackToMakingOrderBtn = document.getElementById('navBackToMakingOrderBtn');
+  const navMakingOrderRoot = document.getElementById('navMakingOrderRoot');
+  const navMakingOrderBtn = document.getElementById('navMakingOrderBtn');
+  const navMakingOrderSub = document.getElementById('navMakingOrderSub');
   const navDashboardLink = document.getElementById('navDashboardLink');
   const navOrdersLink = document.getElementById('navOrdersLink');
   const navManufacturersLink = document.getElementById('navManufacturersLink');
-  const headerSignOutBtn = document.getElementById('headerSignOutBtn');
-  const openSettingsBtn = document.getElementById('openSettingsBtn');
+
+  const profileMenuWrap = document.getElementById('profileMenuWrap');
+  const profileDropdownMenu = document.getElementById('profileDropdownMenu');
+  const profileMenuEmail = document.getElementById('profileMenuEmail');
+  const profileMenuAvatar = document.getElementById('profileMenuAvatar');
   const activeUserChip = document.getElementById('activeUserChip');
   const activeUserAvatar = document.getElementById('activeUserAvatar');
   const activeUserName = document.getElementById('activeUserName');
   const activeUserRole = document.getElementById('activeUserRole');
   const activeUserStatusDot = document.getElementById('activeUserStatusDot');
+  const themeLightBtn = document.getElementById('themeLightBtn');
+  const themeDarkBtn = document.getElementById('themeDarkBtn');
+  const openSettingsBtn = document.getElementById('openSettingsBtn');
+  const headerSignOutBtn = document.getElementById('headerSignOutBtn');
 
+  // Views
   const ordersView = document.getElementById('ordersView');
   const dashboardView = document.getElementById('dashboardView');
   const manufacturersView = document.getElementById('manufacturersView');
 
+  // Orders Filter & Toolbar
   const searchInput = document.getElementById('searchInput');
-  const statusTabs = Array.from(document.querySelectorAll('.status-tab'));
+  const statusFilterEl = document.getElementById('statusFilter');
   const manufacturerFilter = document.getElementById('manufacturerFilter');
   const ordersList = document.getElementById('ordersList');
   const emptyState = document.getElementById('emptyOrdersState');
@@ -45,30 +62,58 @@
   const newOrderBtn = document.getElementById('newOrderBtn');
   const emptyAddBtn = document.getElementById('emptyAddBtn');
 
+  // Dashboard Alerts
+  const inlineDashAlertCountBadge = document.getElementById('inlineDashAlertCountBadge');
+  const inlineDashAlertsList = document.getElementById('inlineDashAlertsList');
+
   // Order modal
   const dialog = document.getElementById('orderDialog');
   const dialogTitle = document.getElementById('orderDialogTitle');
-  const orderDialogForm = dialog ? dialog.querySelector('form') : null;
+  const modalStatusBadge = document.getElementById('modalStatusBadge');
+  const orderDialogForm = document.getElementById('orderDialogForm') || (dialog ? dialog.querySelector('form') : null);
   const modalSku = document.getElementById('modalSku');
   const modalProduct = document.getElementById('modalProduct');
   const modalPieces = document.getElementById('modalPieces');
   const modalWeightPc = document.getElementById('modalWeightPc');
   const modalTotalWeight = document.getElementById('modalTotalWeight');
+  const modalActualWeight = document.getElementById('modalActualWeight');
   const modalOrderDate = document.getElementById('modalOrderDate');
+  const modalDeadlineDate = document.getElementById('modalDeadlineDate');
+  const modalNotes = document.getElementById('modalNotes');
   const modalManufacturer = document.getElementById('modalManufacturer');
   const modalMetalChips = document.getElementById('modalMetalChips');
   const modalNewMetalInput = document.getElementById('modalNewMetalInput');
   const modalAddMetalBtn = document.getElementById('modalAddMetalBtn');
   const modalImageInput = document.getElementById('modalImageInput');
+  const modalImageUploadLabel = document.getElementById('modalImageUploadLabel');
   const modalImagePreview = document.getElementById('modalImagePreview');
   const modalImagePlaceholder = document.getElementById('modalImagePlaceholder');
   const modalImageName = document.getElementById('modalImageName');
+  const modalImagesCountBadge = document.getElementById('modalImagesCountBadge');
+  const modalImagesGrid = document.getElementById('modalImagesGrid');
   const modalColorGroupsEl = document.getElementById('modalColorGroups');
   const modalVariantSummary = document.getElementById('modalVariantSummary');
   const modalNewColorGroupInput = document.getElementById('modalNewColorGroupInput');
   const modalAddColorGroupBtn = document.getElementById('modalAddColorGroupBtn');
   const closeOrderDialogBtn = document.getElementById('closeOrderDialogBtn');
   const cancelOrderDialogBtn = document.getElementById('cancelOrderDialogBtn');
+  const saveOrderBtn = document.getElementById('saveOrderBtn');
+
+  // Product Image Lightbox modal
+  const lightboxDialog = document.getElementById('productImageLightboxDialog');
+  const lightboxTitle = document.getElementById('lightboxTitle');
+  const lightboxCounterBadge = document.getElementById('lightboxCounterBadge');
+  const lightboxMeta = document.getElementById('lightboxMeta');
+  const lightboxZoomOutBtn = document.getElementById('lightboxZoomOutBtn');
+  const lightboxZoomResetBtn = document.getElementById('lightboxZoomResetBtn');
+  const lightboxZoomInBtn = document.getElementById('lightboxZoomInBtn');
+  const closeLightboxBtn = document.getElementById('closeLightboxBtn');
+  const lightboxPrevBtn = document.getElementById('lightboxPrevBtn');
+  const lightboxNextBtn = document.getElementById('lightboxNextBtn');
+  const lightboxScrollTrack = document.getElementById('lightboxScrollTrack');
+  const lightboxThumbsStrip = document.getElementById('lightboxThumbsStrip');
+  const lightboxSingleHint = document.getElementById('lightboxSingleHint');
+  const lightboxEditOrderBtn = document.getElementById('lightboxEditOrderBtn');
 
   // Delivery modal
   const deliveryDialog = document.getElementById('deliveryDialog');
@@ -96,7 +141,7 @@
   const closeDeliveryDialogBtn = document.getElementById('closeDeliveryDialogBtn');
   const cancelDeliveryDialogBtn = document.getElementById('cancelDeliveryDialogBtn');
 
-  // History modal
+  // Order Statement & Bills modal
   const historyDialog = document.getElementById('historyDialog');
   const historyModalStatusBadge = document.getElementById('historyModalStatusBadge');
   const historyDialogSubtitle = document.getElementById('historyDialogSubtitle');
@@ -105,7 +150,16 @@
   const closeHistoryDialogBtn = document.getElementById('closeHistoryDialogBtn');
   const doneHistoryDialogBtn = document.getElementById('doneHistoryDialogBtn');
 
-  // A4 Order sheet modal
+  // Order Audit History Log modal
+  const orderAuditDialog = document.getElementById('orderAuditDialog');
+  const orderAuditStatusBadge = document.getElementById('orderAuditStatusBadge');
+  const orderAuditSubtitle = document.getElementById('orderAuditSubtitle');
+  const orderAuditSummaryBar = document.getElementById('orderAuditSummaryBar');
+  const orderAuditTimelineList = document.getElementById('orderAuditTimelineList');
+  const closeOrderAuditDialogBtn = document.getElementById('closeOrderAuditDialogBtn');
+  const doneOrderAuditDialogBtn = document.getElementById('doneOrderAuditDialogBtn');
+
+  // A4 Order sheet modal (Exact PDF format preserved)
   const orderSheetDialog = document.getElementById('orderSheetDialog');
   const orderSheetCountBadge = document.getElementById('orderSheetCountBadge');
   const orderSheetPages = document.getElementById('orderSheetPages');
@@ -118,6 +172,9 @@
   const whatsappSheetDialog = document.getElementById('whatsappSheetDialog');
   const whatsappSheetCountBadge = document.getElementById('whatsappSheetCountBadge');
   const whatsappSheetMessage = document.getElementById('whatsappSheetMessage');
+  const whatsappImagesBundleWrap = document.getElementById('whatsappImagesBundleWrap');
+  const whatsappImagesBundleCount = document.getElementById('whatsappImagesBundleCount');
+  const whatsappImagesBundleGrid = document.getElementById('whatsappImagesBundleGrid');
   const whatsappSheetPages = document.getElementById('whatsappSheetPages');
   const karigarSelectorGrid = document.getElementById('karigarSelectorGrid');
   const selectedKarigarHint = document.getElementById('selectedKarigarHint');
@@ -126,7 +183,7 @@
   const downloadWhatsappSheetPngBtn = document.getElementById('downloadWhatsappSheetPngBtn');
   const confirmWhatsappSheetBtn = document.getElementById('confirmWhatsappSheetBtn');
 
-  // Manufacturers view & modal
+  // Manufacturers view & modals
   const manufacturersList = document.getElementById('manufacturersList');
   const addManufacturerBtn = document.getElementById('addManufacturerBtn');
   const manufacturerDialog = document.getElementById('manufacturerDialog');
@@ -139,8 +196,22 @@
   const closeManufacturerDialogBtn = document.getElementById('closeManufacturerDialogBtn');
   const cancelManufacturerDialogBtn = document.getElementById('cancelManufacturerDialogBtn');
 
-  // Settings modal
+  const mfrHistoryDialog = document.getElementById('mfrHistoryDialog');
+  const mfrHistoryDialogTitle = document.getElementById('mfrHistoryDialogTitle');
+  const mfrHistorySubtitle = document.getElementById('mfrHistorySubtitle');
+  const mfrHistoryScoreSummary = document.getElementById('mfrHistoryScoreSummary');
+  const mfrHistoryOrderList = document.getElementById('mfrHistoryOrderList');
+  const closeMfrHistoryDialogBtn = document.getElementById('closeMfrHistoryDialogBtn');
+
+  // Settings Hub & Team Access modal
   const settingsDialog = document.getElementById('settingsDialog');
+  const settingsDialogTitle = document.getElementById('settingsDialogTitle');
+  const settingsDialogSubtitle = document.getElementById('settingsDialogSubtitle');
+  const settingsBackToHubBtn = document.getElementById('settingsBackToHubBtn');
+  const settingsHubView = document.getElementById('settingsHubView');
+  const openTeamAccessBtn = document.getElementById('openTeamAccessBtn');
+  const hubUsersCountBadge = document.getElementById('hubUsersCountBadge');
+  const settingsTeamAccessView = document.getElementById('settingsTeamAccessView');
   const closeSettingsDialogBtn = document.getElementById('closeSettingsDialogBtn');
   const settingsTabBtns = Array.from(document.querySelectorAll('.settings-tab-btn'));
   const settingsPanelUsers = document.getElementById('settingsPanelUsers');
@@ -174,9 +245,13 @@
   const activitySearchInput = document.getElementById('activitySearchInput');
   const activityLogList = document.getElementById('activityLogList');
 
-  // Toast
+  // Toast & Anchored Delete Popover
   const whatsappToast = document.getElementById('whatsappToast');
   const whatsappToastText = document.getElementById('whatsappToastText');
+  const deleteConfirmPopover = document.getElementById('deleteConfirmPopover');
+  const deleteConfirmTitle = document.getElementById('deleteConfirmTitle');
+  const deleteConfirmNoBtn = document.getElementById('deleteConfirmNoBtn');
+  const deleteConfirmYesBtn = document.getElementById('deleteConfirmYesBtn');
 
   // ---- In-memory state (strictly hydrated from Cloudflare D1 API) ----
   let currentUser = null;
@@ -188,7 +263,7 @@
   let activeStatus = 'all';
   let selectedOrderIds = new Set();
   let activeEditOrderId = null;
-  let pendingOrderImageUrl = '';
+  let pendingOrderImages = [];
   let modalMetals = ['925 Sterling Silver'];
   let modalColorGroups = [];
   let isOrderImageUploading = false;
@@ -207,6 +282,14 @@
   let isUserPhotoUploading = false;
   let editingUserId = null;
 
+  let lightboxOrder = null;
+  let lightboxImages = [];
+  let lightboxIndex = 0;
+  let lightboxZoom = 1;
+
+  let pendingDeleteConfirmCb = null;
+  let pendingDeleteAnchor = null;
+
   let toastTimer = null;
   let toastHideTimer = null;
   let activitySearchTimer = null;
@@ -216,6 +299,14 @@
     Ordered: 'bg-status-ordered-bg text-status-ordered-text',
     'Partial Delivered': 'bg-status-partial-bg text-status-partial-text',
     'Full Delivered': 'bg-status-delivered-bg text-status-delivered-text',
+  };
+
+  const AUDIT_ACTION_BADGE_MAP = {
+    Created: 'bg-status-delivered-bg text-status-delivered-text',
+    'Status Updated': 'bg-status-ordered-bg text-status-ordered-text',
+    'Bill Uploaded': 'bg-status-partial-bg text-status-partial-text',
+    'Delivery Updated': 'bg-status-delivered-bg text-status-delivered-text',
+    Edited: 'bg-nav-hover text-primary-hover',
   };
 
   // ---- Helpers ----
@@ -233,6 +324,41 @@
       return '';
     }
     return '';
+  }
+
+  function getOrderImages(order) {
+    if (!order) return [];
+    const list = [];
+    const seen = new Set();
+    const pushClean = (val) => {
+      if (list.length >= 5) return;
+      const clean = safeUrl(val);
+      if (clean && !seen.has(clean)) {
+        seen.add(clean);
+        list.push(clean);
+      }
+    };
+    if (Array.isArray(order.images)) {
+      order.images.forEach(pushClean);
+    }
+    if (list.length === 0 && order.image_url) {
+      pushClean(order.image_url);
+    }
+    return list;
+  }
+
+  function addDaysIsoDate(isoDate, days) {
+    const d = isoDate ? new Date(`${isoDate}T00:00:00`) : new Date();
+    if (Number.isNaN(d.getTime())) {
+      const fallback = new Date();
+      fallback.setDate(fallback.getDate() + days);
+      return fallback.toISOString().slice(0, 10);
+    }
+    d.setDate(d.getDate() + days);
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
   }
 
   function createIconSpan(name, className) {
@@ -262,7 +388,7 @@
       toastHideTimer = setTimeout(() => {
         whatsappToast.hidden = true;
       }, 500);
-    }, 2400);
+    }, 2600);
   }
 
   function formatDisplayDate(iso) {
@@ -276,6 +402,113 @@
     });
   }
 
+  // ---- Theme Switcher (Light / Dark) ----
+  const THEME_BTN_ACTIVE = 'inline-flex items-center gap-1 px-sm py-1 rounded-full bg-surface text-on-surface font-label text-label-sm shadow-xs transition-all';
+  const THEME_BTN_IDLE = 'inline-flex items-center gap-1 px-sm py-1 rounded-full text-on-surface-variant font-label text-label-sm hover:text-on-surface transition-all';
+
+  function setAppTheme(mode) {
+    const isDark = mode === 'dark';
+    document.documentElement.classList.toggle('dark-theme', isDark);
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
+    } catch {
+      // Ignore storage access errors
+    }
+    if (themeLightBtn) themeLightBtn.className = isDark ? THEME_BTN_IDLE : THEME_BTN_ACTIVE;
+    if (themeDarkBtn) themeDarkBtn.className = isDark ? THEME_BTN_ACTIVE : THEME_BTN_IDLE;
+  }
+
+  function initThemePreference() {
+    let saved = 'light';
+    try {
+      const val = localStorage.getItem(THEME_STORAGE_KEY);
+      if (val === 'dark' || val === 'light') saved = val;
+    } catch {
+      saved = 'light';
+    }
+    setAppTheme(saved);
+  }
+
+  // ---- Collapsible Header Nav & Profile Dropdown ----
+  function openMakingOrderMenu() {
+    if (navMakingOrderRoot) navMakingOrderRoot.hidden = true;
+    if (navMakingOrderSub) navMakingOrderSub.hidden = false;
+    if (navBackToMakingOrderBtn) navBackToMakingOrderBtn.hidden = false;
+  }
+
+  function closeMakingOrderMenu() {
+    if (navMakingOrderRoot) navMakingOrderRoot.hidden = false;
+    if (navMakingOrderSub) navMakingOrderSub.hidden = true;
+    if (navBackToMakingOrderBtn) navBackToMakingOrderBtn.hidden = true;
+  }
+
+  function closeProfileDropdown() {
+    if (profileDropdownMenu) profileDropdownMenu.hidden = true;
+    if (activeUserChip) activeUserChip.setAttribute('aria-expanded', 'false');
+  }
+
+  function toggleProfileDropdown() {
+    if (!profileDropdownMenu) return;
+    const willOpen = profileDropdownMenu.hidden;
+    profileDropdownMenu.hidden = !willOpen;
+    if (activeUserChip) activeUserChip.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+  }
+
+  // ---- Anchored Delete Confirm Popover ----
+  function closeDeleteConfirmPopover() {
+    if (deleteConfirmPopover) {
+      deleteConfirmPopover.hidden = true;
+      if (deleteConfirmPopover.parentElement !== document.body) {
+        document.body.appendChild(deleteConfirmPopover);
+      }
+    }
+    pendingDeleteConfirmCb = null;
+    pendingDeleteAnchor = null;
+  }
+
+  function positionDeleteConfirmPopover() {
+    if (!deleteConfirmPopover || deleteConfirmPopover.hidden || !pendingDeleteAnchor) return;
+    if (!document.body.contains(pendingDeleteAnchor)) {
+      closeDeleteConfirmPopover();
+      return;
+    }
+    const anchorRect = pendingDeleteAnchor.getBoundingClientRect();
+    const popRect = deleteConfirmPopover.getBoundingClientRect();
+    const margin = 12;
+    const gap = 8;
+
+    let left = anchorRect.left + anchorRect.width / 2 - popRect.width / 2;
+    left = Math.max(margin, Math.min(left, window.innerWidth - popRect.width - margin));
+
+    let top = anchorRect.bottom + gap;
+    if (top + popRect.height > window.innerHeight - margin) {
+      top = Math.max(margin, anchorRect.top - popRect.height - gap);
+    }
+
+    deleteConfirmPopover.style.left = `${Math.round(left)}px`;
+    deleteConfirmPopover.style.top = `${Math.round(top)}px`;
+  }
+
+  function openDeleteConfirmPopover(anchorBtn, message, onConfirm) {
+    if (!deleteConfirmPopover || !anchorBtn || typeof onConfirm !== 'function') return;
+    if (!deleteConfirmPopover.hidden && pendingDeleteAnchor === anchorBtn) {
+      closeDeleteConfirmPopover();
+      return;
+    }
+    pendingDeleteConfirmCb = onConfirm;
+    pendingDeleteAnchor = anchorBtn;
+    if (deleteConfirmTitle) deleteConfirmTitle.textContent = message || 'Are you sure?';
+
+    const host = anchorBtn.closest('dialog[open]') || document.body;
+    if (deleteConfirmPopover.parentElement !== host) {
+      host.appendChild(deleteConfirmPopover);
+    }
+    deleteConfirmPopover.hidden = false;
+    positionDeleteConfirmPopover();
+    if (deleteConfirmYesBtn) deleteConfirmYesBtn.focus();
+  }
+
+  // ---- API Fetch Helper ----
   async function apiFetch(path, options = {}) {
     const headers = Object.assign(
       { 'X-Requested-With': 'XMLHttpRequest' },
@@ -306,6 +539,65 @@
       throw err;
     }
     return data;
+  }
+
+  // ---- Auto-convert product image to WebP (max 900px, q=0.78) ----
+  function convertImageFileToWebP(file) {
+    return new Promise((resolve) => {
+      if (!file || !file.type || !file.type.startsWith('image/')) {
+        resolve(file);
+        return;
+      }
+      if (file.type === 'image/webp' && file.size <= 350 * 1024) {
+        resolve(file);
+        return;
+      }
+      const objectUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const maxDim = 900;
+          let w = img.naturalWidth || img.width || 800;
+          let h = img.naturalHeight || img.height || 800;
+          if (w > maxDim || h > maxDim) {
+            const scale = maxDim / Math.max(w, h);
+            w = Math.max(1, Math.round(w * scale));
+            h = Math.max(1, Math.round(h * scale));
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            URL.revokeObjectURL(objectUrl);
+            resolve(file);
+            return;
+          }
+          ctx.drawImage(img, 0, 0, w, h);
+          canvas.toBlob(
+            (blob) => {
+              URL.revokeObjectURL(objectUrl);
+              if (blob && blob.size > 0) {
+                const baseName = (file.name || `product-${Date.now()}`).replace(/\.[^.]+$/, '');
+                resolve(new File([blob], `${baseName}.webp`, { type: 'image/webp' }));
+              } else {
+                resolve(file);
+              }
+            },
+            'image/webp',
+            0.78
+          );
+        } catch {
+          URL.revokeObjectURL(objectUrl);
+          resolve(file);
+        }
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        resolve(file);
+      };
+      img.src = objectUrl;
+    });
   }
 
   // ---- Direct-to-ImageKit signed upload (private key never touches browser) ----
@@ -341,12 +633,135 @@
         method: 'POST',
         body: { action_type: actionType, details },
       });
-      if (settingsDialog && settingsDialog.open && !settingsPanelActivity.hidden) {
+      if (settingsDialog && settingsDialog.open && settingsPanelActivity && !settingsPanelActivity.hidden) {
         await refreshActivity();
       }
     } catch {
       // Non-blocking audit log refresh
     }
+  }
+
+  // ---- Deadline & Manufacturer Score Logic ----
+  function getOrderDeadlineState(order) {
+    const deadlineIso = order && typeof order.deadline_date === 'string' ? order.deadline_date.trim() : '';
+    if (!deadlineIso) {
+      return {
+        state: 'none',
+        label: '',
+        detail: '',
+        isAlert: false,
+        isExpired: false,
+        badgeCls: '',
+        msRemaining: Number.POSITIVE_INFINITY,
+      };
+    }
+    if (order.status === 'Full Delivered') {
+      return {
+        state: 'delivered',
+        label: 'On-time',
+        detail: `Completed · Due ${formatDisplayDate(deadlineIso)}`,
+        isAlert: false,
+        isExpired: false,
+        badgeCls: 'bg-status-delivered-bg text-status-delivered-text',
+        msRemaining: Number.POSITIVE_INFINITY,
+      };
+    }
+    const nowMs = Date.now();
+    const deadlineMs = new Date(`${deadlineIso}T23:59:59`).getTime();
+    if (Number.isNaN(deadlineMs)) {
+      return {
+        state: 'none',
+        label: '',
+        detail: '',
+        isAlert: false,
+        isExpired: false,
+        badgeCls: '',
+        msRemaining: Number.POSITIVE_INFINITY,
+      };
+    }
+    const createdMs = order.order_date
+      ? new Date(`${order.order_date}T00:00:00`).getTime()
+      : (nowMs - 72 * 3600 * 1000);
+    const msRemaining = deadlineMs - nowMs;
+    const leadTimeMs = deadlineMs - (Number.isNaN(createdMs) ? nowMs - 72 * 3600 * 1000 : createdMs);
+    const hrs = Math.max(1, Math.ceil(msRemaining / (3600 * 1000)));
+    const days = Math.max(1, Math.ceil(msRemaining / (24 * 3600 * 1000)));
+
+    if (msRemaining <= 0) {
+      const overdueDays = Math.max(1, Math.floor(Math.abs(msRemaining) / (24 * 3600 * 1000)));
+      return {
+        state: 'expired',
+        label: 'Expired',
+        detail: `Overdue ${overdueDays}d · Was due ${formatDisplayDate(deadlineIso)}`,
+        isAlert: true,
+        isExpired: true,
+        badgeCls: 'bg-negative/10 text-negative',
+        msRemaining,
+      };
+    }
+    if (leadTimeMs <= 48 * 3600 * 1000) {
+      if (msRemaining <= 8 * 3600 * 1000) {
+        return {
+          state: 'alert-8h',
+          label: `Urgent · ${hrs}h left`,
+          detail: `8-hour alert · Due ${formatDisplayDate(deadlineIso)}`,
+          isAlert: true,
+          isExpired: false,
+          badgeCls: 'bg-status-pending-bg text-status-pending-text',
+          msRemaining,
+        };
+      }
+      return {
+        state: 'ok',
+        label: `Due ${formatDisplayDate(deadlineIso)} (${hrs}h)`,
+        detail: `Short deadline · ${hrs}h remaining`,
+        isAlert: false,
+        isExpired: false,
+        badgeCls: 'bg-surface-muted text-on-surface-variant',
+        msRemaining,
+      };
+    }
+    if (msRemaining <= 48 * 3600 * 1000) {
+      return {
+        state: 'alert-2d',
+        label: `Due in ${hrs}h (<2d)`,
+        detail: `2-day alert · Due ${formatDisplayDate(deadlineIso)}`,
+        isAlert: true,
+        isExpired: false,
+        badgeCls: 'bg-status-partial-bg text-status-partial-text',
+        msRemaining,
+      };
+    }
+    return {
+      state: 'ok',
+      label: `Due ${formatDisplayDate(deadlineIso)} (${days}d)`,
+      detail: `${days} days remaining`,
+      isAlert: false,
+      isExpired: false,
+      badgeCls: 'bg-surface-muted text-on-surface-variant',
+      msRemaining,
+    };
+  }
+
+  function computeManufacturerStats(mfrName) {
+    const mfrOrders = ordersData.filter(
+      (o) => (o.manufacturer || '').toLowerCase() === String(mfrName || '').toLowerCase()
+    );
+    let onTime = 0;
+    let expired = 0;
+    let alerts = 0;
+    mfrOrders.forEach((o) => {
+      if (o.status === 'Full Delivered') {
+        onTime += 1;
+      } else {
+        const dState = getOrderDeadlineState(o);
+        if (dState.isExpired) expired += 1;
+        else if (dState.isAlert) alerts += 1;
+      }
+    });
+    const timeScore = Math.round(Math.max(20, Math.min(100, 100 - expired * 18 - alerts * 5 + onTime * 2)));
+    const trustRating = Math.max(1.0, Math.min(5.0, 5.0 - expired * 0.8 - alerts * 0.15 + onTime * 0.1)).toFixed(1);
+    return { orders: mfrOrders, total: mfrOrders.length, onTime, expired, alerts, timeScore, trustRating };
   }
 
   // ---- Data hydration ----
@@ -360,6 +775,7 @@
     updateStatusTabCounts();
     renderOrdersList();
     renderInlineDashboard();
+    renderManufacturersList();
     syncSelectionUI();
   }
 
@@ -420,7 +836,9 @@
     if (activeUserName) activeUserName.textContent = displayUser.name;
     if (activeUserRole) activeUserRole.textContent = roleLabel;
     if (activeUserStatusDot) activeUserStatusDot.hidden = !currentUser;
+    if (profileMenuEmail) profileMenuEmail.textContent = displayUser.email || 'Not logged in';
     renderAvatarInto(activeUserAvatar, displayUser);
+    renderAvatarInto(profileMenuAvatar, displayUser);
     if (sessionUserName) sessionUserName.textContent = displayUser.name;
     if (sessionUserEmail) sessionUserEmail.textContent = displayUser.email || 'Not logged in';
     renderAvatarInto(sessionUserAvatar, displayUser);
@@ -428,6 +846,7 @@
 
   // ---- Orders Filtering & Status Counts ----
   function updateStatusTabCounts() {
+    if (!statusFilterEl) return;
     const counts = {
       all: ordersData.length,
       Pending: 0,
@@ -437,19 +856,19 @@
     };
     ordersData.forEach((o) => {
       if (Object.prototype.hasOwnProperty.call(counts, o.status)) {
-        counts[o.status]++;
+        counts[o.status] += 1;
       }
     });
     const labelMap = {
-      all: 'All',
+      all: 'Filter',
       Pending: 'Pending',
       Ordered: 'Ordered',
       'Partial Delivered': 'Partial',
       'Full Delivered': 'Delivered',
     };
-    statusTabs.forEach((tab) => {
-      const key = tab.dataset.statusTab || 'all';
-      tab.textContent = `${labelMap[key] || key} (${counts[key] ?? 0})`;
+    Array.from(statusFilterEl.options).forEach((opt) => {
+      const key = opt.value || 'all';
+      opt.textContent = `${labelMap[key] || key} (${counts[key] ?? 0})`;
     });
   }
 
@@ -467,18 +886,36 @@
   }
 
   function createThumbnailEl(order) {
-    const url = safeUrl(order.image_url);
+    const imgs = getOrderImages(order);
+    const url = imgs[0] || '';
+    const wrapper = document.createElement('div');
+    wrapper.className = 'relative w-16 h-16 shrink-0';
+
     if (url) {
       const img = document.createElement('img');
       img.src = url;
       img.alt = order.product;
-      img.className = 'w-16 h-16 rounded-md object-cover bg-thumb-placeholder shrink-0';
-      return img;
+      img.title = imgs.length > 1 ? `Double-click to view ${imgs.length} images` : 'Double-click to zoom image';
+      img.className = 'order-thumb w-16 h-16 rounded-md object-cover bg-thumb-placeholder cursor-zoom-in transition-transform duration-state-change hover:scale-[1.03]';
+      img.addEventListener('dblclick', (e) => {
+        e.stopPropagation();
+        openLightbox(order);
+      });
+      wrapper.appendChild(img);
+      if (imgs.length > 1) {
+        const countTag = document.createElement('span');
+        countTag.className = 'pointer-events-none absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded-full bg-on-surface text-surface font-mono text-[10px] leading-none font-semibold shadow-sm';
+        countTag.textContent = `+${imgs.length - 1}`;
+        wrapper.appendChild(countTag);
+      }
+      return wrapper;
     }
+
     const placeholder = document.createElement('div');
-    placeholder.className = 'w-16 h-16 rounded-md bg-thumb-placeholder flex items-center justify-center shrink-0 text-on-surface-variant';
+    placeholder.className = 'w-16 h-16 rounded-md bg-thumb-placeholder flex items-center justify-center text-on-surface-variant';
     placeholder.appendChild(createIconSpan('diamond', 'text-[22px]'));
-    return placeholder;
+    wrapper.appendChild(placeholder);
+    return wrapper;
   }
 
   function buildOrderRowElement(order) {
@@ -558,6 +995,19 @@
     titleLine.appendChild(prodEl);
     titleLine.appendChild(badge);
 
+    const dState = getOrderDeadlineState(order);
+    if (dState.state !== 'none' && dState.label) {
+      const dlBadge = document.createElement('span');
+      dlBadge.className = `order-deadline-badge inline-flex items-center gap-1 px-sm py-xs rounded-pill font-label text-label-sm whitespace-nowrap tabular-nums ${dState.badgeCls}`;
+      dlBadge.title = dState.detail || dState.label;
+      const iconName = dState.isExpired ? 'error' : dState.isAlert ? 'alarm' : dState.state === 'delivered' ? 'verified' : 'event';
+      dlBadge.appendChild(createIconSpan(iconName, 'text-[13px]'));
+      const dlText = document.createElement('span');
+      dlText.textContent = dState.label;
+      dlBadge.appendChild(dlText);
+      titleLine.appendChild(dlBadge);
+    }
+
     const metaLine = document.createElement('div');
     metaLine.className = 'flex flex-wrap items-center gap-sm font-body text-body-sm text-on-surface-variant tabular-nums';
     const metaSegments = [
@@ -602,6 +1052,7 @@
     editBtn.setAttribute('data-component-variant', 'icon');
     editBtn.className = 'edit-order-btn inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-muted text-on-surface-variant hover:bg-nav-hover hover:text-primary transition-colors duration-state-change';
     editBtn.setAttribute('aria-label', `Edit ${order.sku}`);
+    editBtn.title = 'Edit order';
     editBtn.appendChild(createIconSpan('edit', 'text-[16px]'));
     editBtn.addEventListener('click', () => openEditOrderModal(order));
 
@@ -612,33 +1063,49 @@
     deleteBtn.setAttribute('data-component-variant', 'icon');
     deleteBtn.className = 'delete-order-btn inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-muted text-on-surface-variant hover:bg-negative/10 hover:text-negative transition-colors duration-state-change';
     deleteBtn.setAttribute('aria-label', `Delete ${order.sku}`);
+    deleteBtn.title = 'Delete order';
     deleteBtn.appendChild(createIconSpan('delete', 'text-[16px]'));
-    deleteBtn.addEventListener('click', async () => {
-      try {
-        await apiFetch(`/api/orders/${encodeURIComponent(order.id)}`, { method: 'DELETE' });
-        selectedOrderIds.delete(order.id);
-        await refreshOrders();
-        showToast(`${order.sku} removed`);
-      } catch (err) {
-        showToast(err.message || 'Could not delete order');
-      }
+    deleteBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openDeleteConfirmPopover(deleteBtn, `Delete ${order.sku}?`, async () => {
+        try {
+          await apiFetch(`/api/orders/${encodeURIComponent(order.id)}`, { method: 'DELETE' });
+          selectedOrderIds.delete(order.id);
+          await refreshOrders();
+          showToast(`${order.sku} removed`);
+        } catch (err) {
+          showToast(err.message || 'Could not delete order');
+        }
+      });
     });
 
-    const historyBtn = document.createElement('button');
-    historyBtn.type = 'button';
-    historyBtn.setAttribute('data-component-id', 'button-icon');
-    historyBtn.setAttribute('data-component-type', 'button');
-    historyBtn.setAttribute('data-component-variant', 'icon');
-    historyBtn.className = 'order-history-btn inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-muted text-on-surface-variant hover:bg-nav-hover hover:text-primary transition-colors duration-state-change';
-    historyBtn.setAttribute('aria-label', 'Order history & bills');
-    historyBtn.title = 'Order history & bills';
-    historyBtn.appendChild(createIconSpan('history', 'text-[16px]'));
-    historyBtn.addEventListener('click', () => openHistoryModal(order));
+    const billsBtn = document.createElement('button');
+    billsBtn.type = 'button';
+    billsBtn.setAttribute('data-component-id', 'button-icon');
+    billsBtn.setAttribute('data-component-type', 'button');
+    billsBtn.setAttribute('data-component-variant', 'icon');
+    billsBtn.className = 'order-bills-btn inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-muted text-on-surface-variant hover:bg-nav-hover hover:text-primary transition-colors duration-state-change';
+    billsBtn.setAttribute('aria-label', 'Order statement & bills');
+    billsBtn.title = 'Order statement & bills';
+    billsBtn.appendChild(createIconSpan('receipt_long', 'text-[16px]'));
+    billsBtn.addEventListener('click', () => openHistoryModal(order));
+
+    const auditBtn = document.createElement('button');
+    auditBtn.type = 'button';
+    auditBtn.setAttribute('data-component-id', 'button-icon');
+    auditBtn.setAttribute('data-component-type', 'button');
+    auditBtn.setAttribute('data-component-variant', 'icon');
+    auditBtn.className = 'order-audit-btn inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-muted text-on-surface-variant hover:bg-nav-hover hover:text-primary transition-colors duration-state-change';
+    auditBtn.setAttribute('aria-label', 'Order history log');
+    auditBtn.title = 'Order history log';
+    auditBtn.appendChild(createIconSpan('history', 'text-[16px]'));
+    auditBtn.addEventListener('click', () => openOrderAuditModal(order));
 
     actions.appendChild(statusBtn);
     actions.appendChild(editBtn);
     actions.appendChild(deleteBtn);
-    actions.appendChild(historyBtn);
+    actions.appendChild(billsBtn);
+    actions.appendChild(auditBtn);
 
     row.appendChild(left);
     row.appendChild(actions);
@@ -693,11 +1160,14 @@
       const removeBtn = document.createElement('button');
       removeBtn.type = 'button';
       removeBtn.setAttribute('aria-label', `Remove ${labelPrefix} ${val}`);
-      removeBtn.className = 'text-on-surface-variant hover:text-on-surface inline-flex items-center';
+      removeBtn.className = 'text-on-surface-variant hover:text-negative inline-flex items-center';
       removeBtn.appendChild(createIconSpan('close', 'text-[14px]'));
-      removeBtn.addEventListener('click', () => {
-        items.splice(index, 1);
-        renderChipList(container, items, labelPrefix);
+      removeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openDeleteConfirmPopover(removeBtn, `Remove ${val}?`, () => {
+          items.splice(index, 1);
+          renderChipList(container, items, labelPrefix);
+        });
       });
       chip.appendChild(text);
       chip.appendChild(removeBtn);
@@ -731,21 +1201,78 @@
     });
   }
 
-  // ---- Order Form Modal ----
-  function setModalImage(src, name) {
-    const clean = safeUrl(src);
-    pendingOrderImageUrl = clean;
-    if (clean && modalImagePreview && modalImagePlaceholder && modalImageName) {
-      modalImagePreview.src = clean;
-      modalImagePreview.hidden = false;
-      modalImagePlaceholder.hidden = true;
-      modalImageName.textContent = name || 'product-image.jpg';
-    } else if (modalImagePreview && modalImagePlaceholder && modalImageName) {
-      modalImagePreview.removeAttribute('src');
-      modalImagePreview.hidden = true;
-      modalImagePlaceholder.hidden = false;
-      modalImageName.textContent = name || 'Upload product photo';
+  // ---- Order Form Modal & 5-Image WebP Grid ----
+  function renderModalImagesGrid(statusText) {
+    const count = pendingOrderImages.length;
+    if (modalImagesCountBadge) {
+      modalImagesCountBadge.textContent = `${count} / 5`;
     }
+    if (modalImageUploadLabel) {
+      const isFull = count >= 5;
+      modalImageUploadLabel.classList.toggle('opacity-50', isFull);
+      modalImageUploadLabel.classList.toggle('pointer-events-none', isFull);
+    }
+    const primary = pendingOrderImages[0] || '';
+    if (modalImagePreview && modalImagePlaceholder && modalImageName) {
+      if (primary) {
+        modalImagePreview.src = primary;
+        modalImagePreview.hidden = false;
+        modalImagePlaceholder.hidden = true;
+        modalImageName.textContent = statusText || `${count} WebP ${count === 1 ? 'image' : 'images'} ready`;
+      } else {
+        modalImagePreview.removeAttribute('src');
+        modalImagePreview.hidden = true;
+        modalImagePlaceholder.hidden = false;
+        modalImageName.textContent = statusText || 'Upload up to 5 product photos';
+      }
+    }
+    if (!modalImagesGrid) return;
+    clearEl(modalImagesGrid);
+    if (count === 0) {
+      modalImagesGrid.hidden = true;
+      return;
+    }
+    modalImagesGrid.hidden = false;
+    pendingOrderImages.forEach((url, idx) => {
+      const tile = document.createElement('div');
+      tile.className = `relative group aspect-square rounded-sm overflow-hidden border ${idx === 0 ? 'border-primary ring-2 ring-primary/20' : 'border-border-subtle'} bg-thumb-placeholder cursor-pointer`;
+      tile.title = idx === 0 ? 'Primary image (appears on Order Sheet)' : 'Click to make 1st / primary image';
+
+      const img = document.createElement('img');
+      img.src = url;
+      img.alt = `Product photo ${idx + 1}`;
+      img.className = 'w-full h-full object-cover';
+      tile.appendChild(img);
+
+      if (idx === 0) {
+        const badge = document.createElement('span');
+        badge.className = 'absolute top-1 left-1 px-1.5 py-0.5 rounded-sm bg-on-surface text-surface font-mono text-[10px] leading-none font-semibold';
+        badge.textContent = '1st';
+        tile.appendChild(badge);
+      } else {
+        tile.addEventListener('click', () => {
+          const [picked] = pendingOrderImages.splice(idx, 1);
+          pendingOrderImages.unshift(picked);
+          renderModalImagesGrid();
+        });
+      }
+
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'absolute top-1 right-1 w-5 h-5 rounded-full bg-surface/95 text-on-surface-variant hover:bg-negative hover:text-surface inline-flex items-center justify-center shadow-sm transition-colors';
+      removeBtn.setAttribute('aria-label', `Remove image ${idx + 1}`);
+      removeBtn.appendChild(createIconSpan('close', 'text-[13px]'));
+      removeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openDeleteConfirmPopover(removeBtn, 'Remove photo?', () => {
+          pendingOrderImages.splice(idx, 1);
+          renderModalImagesGrid();
+        });
+      });
+      tile.appendChild(removeBtn);
+
+      modalImagesGrid.appendChild(tile);
+    });
   }
 
   function syncModalTotalsFromGroups() {
@@ -815,9 +1342,12 @@
       removeColorBtn.className = 'w-7 h-7 rounded-full text-on-surface-variant hover:bg-negative/10 hover:text-negative inline-flex items-center justify-center shrink-0';
       removeColorBtn.setAttribute('aria-label', `Remove color ${group.color}`);
       removeColorBtn.appendChild(createIconSpan('close', 'text-[15px]'));
-      removeColorBtn.addEventListener('click', () => {
-        modalColorGroups.splice(gIdx, 1);
-        renderModalColorGroups();
+      removeColorBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openDeleteConfirmPopover(removeColorBtn, `Remove ${group.color}?`, () => {
+          modalColorGroups.splice(gIdx, 1);
+          renderModalColorGroups();
+        });
       });
 
       header.appendChild(titleWrap);
@@ -868,9 +1398,12 @@
           delSizeBtn.className = 'w-7 h-7 rounded-full text-on-surface-variant hover:bg-negative/10 hover:text-negative inline-flex items-center justify-center';
           delSizeBtn.setAttribute('aria-label', `Remove ${group.color} size ${sz.size}`);
           delSizeBtn.appendChild(createIconSpan('close', 'text-[15px]'));
-          delSizeBtn.addEventListener('click', () => {
-            group.sizes.splice(sIdx, 1);
-            renderModalColorGroups();
+          delSizeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openDeleteConfirmPopover(delSizeBtn, `Remove size ${sz.size}?`, () => {
+              group.sizes.splice(sIdx, 1);
+              renderModalColorGroups();
+            });
           });
 
           right.appendChild(pcsWrap);
@@ -964,11 +1497,19 @@
 
   function openNewOrderModal() {
     activeEditOrderId = null;
+    const today = new Date().toISOString().slice(0, 10);
     if (dialogTitle) dialogTitle.textContent = 'New order';
+    if (modalStatusBadge) {
+      modalStatusBadge.className = `inline-flex items-center px-md py-xs rounded-pill font-label text-label-sm ${STATUS_BADGE_MAP.Ordered}`;
+      modalStatusBadge.textContent = 'Ordered';
+    }
     if (modalSku) modalSku.value = '';
     if (modalProduct) modalProduct.value = '';
     if (modalWeightPc) modalWeightPc.value = '3.5';
-    if (modalOrderDate) modalOrderDate.value = new Date().toISOString().slice(0, 10);
+    if (modalActualWeight) modalActualWeight.value = '';
+    if (modalOrderDate) modalOrderDate.value = today;
+    if (modalDeadlineDate) modalDeadlineDate.value = addDaysIsoDate(today, 7);
+    if (modalNotes) modalNotes.value = '';
     if (modalManufacturer && manufacturersData.length > 0) {
       modalManufacturer.value = manufacturersData[0].name;
     }
@@ -982,16 +1523,21 @@
         ],
       },
     ];
+    pendingOrderImages = [];
     if (modalImageInput) modalImageInput.value = '';
     renderChipList(modalMetalChips, modalMetals, 'metal');
     renderModalColorGroups();
-    setModalImage('', '');
+    renderModalImagesGrid();
     if (dialog) dialog.showModal();
   }
 
   function openEditOrderModal(order) {
     activeEditOrderId = order.id;
     if (dialogTitle) dialogTitle.textContent = 'Edit order';
+    if (modalStatusBadge) {
+      modalStatusBadge.className = `inline-flex items-center px-md py-xs rounded-pill font-label text-label-sm ${STATUS_BADGE_MAP[order.status] || STATUS_BADGE_MAP.Ordered}`;
+      modalStatusBadge.textContent = order.status;
+    }
     if (modalSku) modalSku.value = order.sku || '';
     if (modalProduct) modalProduct.value = order.product || '';
     const avgWt =
@@ -1001,7 +1547,15 @@
           ? Number(order.total_weight) / Number(order.total_pcs)
           : 3.5;
     if (modalWeightPc) modalWeightPc.value = avgWt.toFixed(1);
+    if (modalActualWeight) {
+      modalActualWeight.value =
+        order.actual_total_weight !== null && order.actual_total_weight !== undefined
+          ? String(order.actual_total_weight)
+          : '';
+    }
     if (modalOrderDate) modalOrderDate.value = order.order_date || new Date().toISOString().slice(0, 10);
+    if (modalDeadlineDate) modalDeadlineDate.value = order.deadline_date || '';
+    if (modalNotes) modalNotes.value = order.notes || '';
     if (modalManufacturer && order.manufacturer) modalManufacturer.value = order.manufacturer;
 
     modalMetals = order.metal
@@ -1021,21 +1575,126 @@
     });
     modalColorGroups = Array.from(groupMap.entries()).map(([color, sizes]) => ({ color, sizes }));
 
+    pendingOrderImages = getOrderImages(order);
     if (modalImageInput) modalImageInput.value = '';
     renderChipList(modalMetalChips, modalMetals, 'metal');
     renderModalColorGroups();
-    setModalImage(order.image_url || '', order.image_url ? `${order.sku.toLowerCase()}.jpg` : '');
+    renderModalImagesGrid();
     if (dialog) dialog.showModal();
   }
 
-  // ---- Delivery & History Modals ----
+  // ---- Product Image Lightbox (Scrollable Gallery + Zoom) ----
+  function applyLightboxZoom() {
+    const pct = Math.round(lightboxZoom * 100);
+    if (lightboxZoomResetBtn) lightboxZoomResetBtn.textContent = `${pct}%`;
+    if (!lightboxScrollTrack) return;
+    lightboxScrollTrack.querySelectorAll('img[data-lightbox-img]').forEach((img) => {
+      img.style.transform = `scale(${lightboxZoom})`;
+      img.style.cursor = lightboxZoom > 1 ? 'zoom-out' : 'zoom-in';
+    });
+  }
+
+  function updateLightboxCounterAndThumbs() {
+    const total = lightboxImages.length;
+    if (lightboxCounterBadge) lightboxCounterBadge.textContent = `${lightboxIndex + 1} / ${total}`;
+    if (lightboxPrevBtn) lightboxPrevBtn.classList.toggle('hidden', total <= 1);
+    if (lightboxNextBtn) lightboxNextBtn.classList.toggle('hidden', total <= 1);
+    if (lightboxThumbsStrip) {
+      lightboxThumbsStrip.classList.toggle('hidden', total <= 1);
+      Array.from(lightboxThumbsStrip.children).forEach((btn, idx) => {
+        btn.classList.toggle('border-primary', idx === lightboxIndex);
+        btn.classList.toggle('ring-2', idx === lightboxIndex);
+        btn.classList.toggle('ring-primary/25', idx === lightboxIndex);
+        btn.classList.toggle('border-border-subtle', idx !== lightboxIndex);
+      });
+    }
+    if (lightboxSingleHint) {
+      lightboxSingleHint.classList.toggle('hidden', total > 1);
+    }
+  }
+
+  function scrollLightboxToIndex(idx) {
+    if (!lightboxScrollTrack || lightboxImages.length === 0) return;
+    const clamped = (idx + lightboxImages.length) % lightboxImages.length;
+    lightboxIndex = clamped;
+    lightboxZoom = 1;
+    applyLightboxZoom();
+    lightboxScrollTrack.scrollTo({
+      left: clamped * lightboxScrollTrack.clientWidth,
+      behavior: 'smooth',
+    });
+    updateLightboxCounterAndThumbs();
+  }
+
+  function openLightbox(order) {
+    const imgs = getOrderImages(order);
+    if (!lightboxDialog || imgs.length === 0) return;
+    lightboxOrder = order;
+    lightboxImages = imgs;
+    lightboxIndex = 0;
+    lightboxZoom = 1;
+
+    if (lightboxTitle) lightboxTitle.textContent = `${order.sku} · ${order.product}`;
+    if (lightboxMeta) {
+      lightboxMeta.textContent = `${order.manufacturer} · ${order.total_pcs} pcs · ${imgs.length} ${imgs.length === 1 ? 'image' : 'images'}`;
+    }
+
+    if (lightboxScrollTrack) {
+      clearEl(lightboxScrollTrack);
+      imgs.forEach((url, idx) => {
+        const slide = document.createElement('div');
+        slide.className = 'w-full shrink-0 snap-center flex items-center justify-center h-[60vh] max-h-[520px] min-h-[280px] overflow-auto bg-surface-computed p-md';
+        const img = document.createElement('img');
+        img.src = url;
+        img.alt = `${order.product} (${idx + 1})`;
+        img.setAttribute('data-lightbox-img', String(idx));
+        img.className = 'max-h-full max-w-full object-contain rounded-sm transition-transform duration-150 origin-center select-none';
+        img.addEventListener('click', () => {
+          lightboxZoom = lightboxZoom > 1 ? 1 : 2;
+          applyLightboxZoom();
+        });
+        img.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          const delta = e.deltaY < 0 ? 0.25 : -0.25;
+          lightboxZoom = Math.max(1, Math.min(3, Number((lightboxZoom + delta).toFixed(2))));
+          applyLightboxZoom();
+        }, { passive: false });
+        slide.appendChild(img);
+        lightboxScrollTrack.appendChild(slide);
+      });
+      lightboxScrollTrack.scrollLeft = 0;
+    }
+
+    if (lightboxThumbsStrip) {
+      clearEl(lightboxThumbsStrip);
+      imgs.forEach((url, idx) => {
+        const thumbBtn = document.createElement('button');
+        thumbBtn.type = 'button';
+        thumbBtn.className = 'w-12 h-12 rounded-sm overflow-hidden border shrink-0 bg-thumb-placeholder transition-all';
+        thumbBtn.setAttribute('aria-label', `View image ${idx + 1}`);
+        const tImg = document.createElement('img');
+        tImg.src = url;
+        tImg.alt = `Thumbnail ${idx + 1}`;
+        tImg.className = 'w-full h-full object-cover';
+        thumbBtn.appendChild(tImg);
+        thumbBtn.addEventListener('click', () => scrollLightboxToIndex(idx));
+        lightboxThumbsStrip.appendChild(thumbBtn);
+      });
+    }
+
+    applyLightboxZoom();
+    updateLightboxCounterAndThumbs();
+    lightboxDialog.showModal();
+  }
+
+  // ---- Delivery, Statement & Bills, and Order Audit History Modals ----
   function createBillChip(entry) {
     const wrap = document.createElement('div');
     wrap.className = 'inline-flex items-center gap-xs pl-md pr-xs py-xs rounded-pill bg-surface border border-border-subtle font-label text-label-sm text-on-surface shrink-0';
     wrap.appendChild(createIconSpan('receipt_long', 'text-[14px] text-primary'));
 
     const name = document.createElement('span');
-    name.className = 'font-mono text-mono-sm text-on-surface';
+    name.className = 'font-mono text-mono-sm text-on-surface max-w-[180px] truncate';
     name.textContent = entry.bill;
     wrap.appendChild(name);
 
@@ -1063,7 +1722,7 @@
     if (!Array.isArray(entries) || entries.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'rounded-md border border-dashed border-border-subtle bg-surface-computed p-md text-center font-body text-body-sm text-on-surface-variant';
-      empty.textContent = 'No deliveries logged yet.';
+      empty.textContent = 'No deliveries or bills logged yet.';
       container.appendChild(empty);
       return;
     }
@@ -1218,11 +1877,35 @@
     if (deliveryDialog) deliveryDialog.showModal();
   }
 
+  function mkSummaryCard(label, value, sub, valueClass) {
+    const card = document.createElement('div');
+    card.className = 'rounded-md border border-border-subtle bg-surface-computed px-lg py-md flex flex-col gap-0.5';
+    const lbl = document.createElement('span');
+    lbl.className = 'font-label text-label-sm text-on-surface-variant';
+    lbl.textContent = label;
+    const val = document.createElement('span');
+    val.className = `font-title text-title-sm ${valueClass || 'text-on-surface'} truncate`;
+    val.textContent = value;
+    card.appendChild(lbl);
+    card.appendChild(val);
+    if (sub) {
+      const subEl = document.createElement('span');
+      subEl.className = 'font-label text-label-sm text-on-surface-variant truncate';
+      subEl.textContent = sub;
+      card.appendChild(subEl);
+    }
+    return card;
+  }
+
   function openHistoryModal(order) {
     const entries = Array.isArray(order.delivery_logs) ? order.delivery_logs : [];
     const variants = Array.isArray(order.variants) ? order.variants : [];
+    const totalPcs = Number(order.total_pcs) || 0;
+    const totalWt = Number(order.total_weight) || 0;
     const deliveredPcs = variants.reduce((s, v) => s + (parseInt(v.delivered, 10) || 0), 0);
     const deliveredWeight = entries.reduce((sum, e) => sum + (parseFloat(e.weight) || 0), 0);
+    const remPcs = Math.max(0, totalPcs - deliveredPcs);
+    const billCount = entries.filter((e) => e && (e.bill || e.bill_url)).length;
 
     if (historyDialogSubtitle) historyDialogSubtitle.textContent = `${order.sku} · ${order.product} · ${order.manufacturer}`;
     if (historyModalStatusBadge) {
@@ -1231,30 +1914,139 @@
     }
     if (historySummaryBar) {
       clearEl(historySummaryBar);
-      const mkStat = (label, boldText, extraCls) => {
-        const sp = document.createElement('span');
-        sp.textContent = label;
-        const st = document.createElement('strong');
-        if (extraCls) st.className = extraCls;
-        st.textContent = boldText;
-        sp.appendChild(st);
-        return sp;
-      };
-      const ordSpan = mkStat('Ordered: ', `${order.total_pcs} pcs`);
-      ordSpan.appendChild(document.createTextNode(` (${Number(order.total_weight).toFixed(1)} g)`));
-      const delSpan = mkStat('Delivered: ', `${deliveredPcs} pcs`, 'text-positive');
-      delSpan.appendChild(document.createTextNode(` (${deliveredWeight.toFixed(1)} g)`));
-      const billSpan = mkStat('Bills: ', String(entries.length));
-      historySummaryBar.appendChild(ordSpan);
-      historySummaryBar.appendChild(delSpan);
-      historySummaryBar.appendChild(billSpan);
+      historySummaryBar.appendChild(mkSummaryCard('Ordered', `${totalPcs} pcs`, `${totalWt.toFixed(1)} g approx`, 'text-on-surface'));
+      historySummaryBar.appendChild(mkSummaryCard('Delivered', `${deliveredPcs} pcs`, `${deliveredWeight.toFixed(1)} g received`, 'text-positive'));
+      historySummaryBar.appendChild(
+        mkSummaryCard(
+          'Remaining & bills',
+          remPcs === 0 ? 'All received' : `${remPcs} pcs left`,
+          `${billCount} ${billCount === 1 ? 'bill' : 'bills'} · ${entries.length} ${entries.length === 1 ? 'batch' : 'batches'}`,
+          remPcs === 0 ? 'text-positive' : 'text-on-surface'
+        )
+      );
     }
 
     renderDeliveryLogEntries(historyTimelineList, entries);
     if (historyDialog) historyDialog.showModal();
   }
 
-  // ---- A4 Landscape Order Sheet ----
+  function openOrderAuditModal(order) {
+    if (!orderAuditDialog) return;
+    const history = Array.isArray(order.audit_history) ? order.audit_history : [];
+    const createdEntry = history[0] || null;
+    const lastEntry = history.length > 0 ? history[history.length - 1] : null;
+    const editCount = Math.max(0, history.length - (createdEntry && createdEntry.action === 'Created' ? 1 : 0));
+
+    if (orderAuditSubtitle) orderAuditSubtitle.textContent = `${order.sku} · ${order.product} · ${order.manufacturer}`;
+    if (orderAuditStatusBadge) {
+      orderAuditStatusBadge.textContent = order.status;
+      orderAuditStatusBadge.className = `inline-flex items-center px-md py-xs rounded-pill font-label text-label-sm ${STATUS_BADGE_MAP[order.status] || STATUS_BADGE_MAP.Ordered}`;
+    }
+    if (orderAuditSummaryBar) {
+      clearEl(orderAuditSummaryBar);
+      orderAuditSummaryBar.appendChild(
+        mkSummaryCard(
+          'Created by',
+          createdEntry ? (createdEntry.userName || 'System') : '—',
+          createdEntry ? `${createdEntry.dateStr || ''} ${createdEntry.timeStr || ''}`.trim() : 'No record yet'
+        )
+      );
+      orderAuditSummaryBar.appendChild(
+        mkSummaryCard(
+          'Last updated',
+          lastEntry ? (lastEntry.userName || 'System') : '—',
+          lastEntry ? `${lastEntry.dateStr || ''} ${lastEntry.timeStr || ''}`.trim() : formatDisplayDate(order.order_date)
+        )
+      );
+      orderAuditSummaryBar.appendChild(
+        mkSummaryCard(
+          'Total edits',
+          `${editCount} ${editCount === 1 ? 'edit' : 'edits'}`,
+          `${history.length} total ${history.length === 1 ? 'event' : 'events'}`
+        )
+      );
+    }
+
+    if (orderAuditTimelineList) {
+      clearEl(orderAuditTimelineList);
+      if (history.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'rounded-md border border-dashed border-border-subtle bg-surface-computed p-xl text-center font-body text-body-sm text-on-surface-variant';
+        empty.textContent = 'No edit history recorded yet for this order. Future updates will appear here with user, time, and field changes.';
+        orderAuditTimelineList.appendChild(empty);
+      } else {
+        history.slice().reverse().forEach((entry) => {
+          const card = document.createElement('div');
+          card.className = 'rounded-md border border-divider bg-surface-computed p-md flex flex-col gap-sm';
+
+          const top = document.createElement('div');
+          top.className = 'flex flex-wrap items-center justify-between gap-sm';
+
+          const leftTop = document.createElement('div');
+          leftTop.className = 'flex flex-wrap items-center gap-sm';
+          const badge = document.createElement('span');
+          badge.className = `inline-flex items-center px-sm py-0.5 rounded-pill font-label text-label-sm ${AUDIT_ACTION_BADGE_MAP[entry.action] || 'bg-surface-muted text-on-surface'}`;
+          badge.textContent = entry.action || 'Updated';
+          const actorName = document.createElement('span');
+          actorName.className = 'font-title text-title-sm text-on-surface';
+          actorName.textContent = entry.userName || 'System';
+          leftTop.appendChild(badge);
+          leftTop.appendChild(actorName);
+
+          const ts = document.createElement('span');
+          ts.className = 'font-label text-label-sm text-on-surface-variant tabular-nums';
+          ts.textContent = [entry.dateStr, entry.timeStr].filter(Boolean).join(' · ') || '—';
+
+          top.appendChild(leftTop);
+          top.appendChild(ts);
+          card.appendChild(top);
+
+          if (entry.summary) {
+            const sumEl = document.createElement('p');
+            sumEl.className = 'font-body text-body-sm text-on-surface-variant';
+            sumEl.textContent = entry.summary;
+            card.appendChild(sumEl);
+          }
+
+          if (Array.isArray(entry.changes) && entry.changes.length > 0) {
+            const diffTable = document.createElement('div');
+            diffTable.className = 'rounded-sm border border-border-subtle bg-surface divide-y divide-divider overflow-hidden';
+            entry.changes.forEach((ch) => {
+              const row = document.createElement('div');
+              row.className = 'px-md py-xs grid grid-cols-[120px_1fr] sm:grid-cols-[140px_1fr] items-baseline gap-sm font-body text-body-sm';
+              const fieldEl = document.createElement('span');
+              fieldEl.className = 'font-label text-label-sm text-on-surface-variant';
+              fieldEl.textContent = ch.field || 'Field';
+
+              const valWrap = document.createElement('div');
+              valWrap.className = 'flex flex-wrap items-center gap-xs tabular-nums min-w-0';
+              const fromEl = document.createElement('span');
+              fromEl.className = 'line-through text-on-surface-variant break-all';
+              fromEl.textContent = ch.from || '—';
+              const arrow = createIconSpan('arrow_forward', 'text-[13px] text-on-surface-variant shrink-0');
+              const toEl = document.createElement('span');
+              toEl.className = 'font-semibold text-on-surface break-all';
+              toEl.textContent = ch.to || '—';
+
+              valWrap.appendChild(fromEl);
+              valWrap.appendChild(arrow);
+              valWrap.appendChild(toEl);
+              row.appendChild(fieldEl);
+              row.appendChild(valWrap);
+              diffTable.appendChild(row);
+            });
+            card.appendChild(diffTable);
+          }
+
+          orderAuditTimelineList.appendChild(card);
+        });
+      }
+    }
+
+    orderAuditDialog.showModal();
+  }
+
+  // ---- A4 Landscape Order Sheet (EXACT FORMAT PRESERVED — NO BLANK ROW) ----
   function buildOrderSheetTable(order) {
     const wtPerPc =
       Number(order.weight_per_pc) > 0
@@ -1356,7 +2148,7 @@
     const tbody = document.createElement('tbody');
     let renderedImageCell = false;
     let renderedGrandTotalCell = false;
-    const imgSrc = safeUrl(order.image_url);
+    const imgSrc = getOrderImages(order)[0] || '';
 
     colorGroups.forEach((group) => {
       const groupRows = group.items.length;
@@ -1550,7 +2342,7 @@
         );
         const bodyH = Math.max(variants.length * 36, 128);
         const cardH = cardPad * 2 + metaH + headH + bodyH;
-        const imgUrl = safeUrl(order.image_url);
+        const imgUrl = getOrderImages(order)[0] || '';
         const img = imgUrl ? await loadCorsImage(imgUrl) : null;
         return { order, variants, colorGroups, wtPerPc, grandTotal, bodyH, cardH, img };
       })
@@ -1708,18 +2500,58 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  // ---- WhatsApp Dispatch ----
+  // ---- WhatsApp Dispatch & WebP Images Bundle ----
   function buildWhatsappOrderText(selectedOrders, karigarName) {
     const mfrs = [...new Set(selectedOrders.map((o) => o.manufacturer).filter(Boolean))];
     const targetName = karigarName || (mfrs.length === 1 ? mfrs[0] : 'Team');
     const itemLines = selectedOrders.map((o, idx) => {
       const items = Array.isArray(o.variants) ? o.variants : [];
       const breakdown = items.map((it) => `${it.color} (${it.size}: ${it.ordered} pcs)`).join(', ');
-      return `${idx + 1}. ${o.sku} · ${o.product} — ${o.total_pcs} pcs (~${Number(o.total_weight).toFixed(1)} g)${breakdown ? `\n   ${breakdown}` : ''}`;
+      const imgs = getOrderImages(o);
+      const imgTag = imgs.length > 0 ? ` (${imgs.length} WebP)` : '';
+      return `${idx + 1}. ${o.sku} · ${o.product}${imgTag} — ${o.total_pcs} pcs (~${Number(o.total_weight).toFixed(1)} g)${breakdown ? `\n   ${breakdown}` : ''}`;
     });
     const grandPcs = selectedOrders.reduce((s, o) => s + (Number(o.total_pcs) || 0), 0);
     const grandWt = selectedOrders.reduce((s, o) => s + (Number(o.total_weight) || 0), 0);
-    return `Hello ${targetName},\n\nPlease find attached the A4 Order Sheet PDF from The Velvet Box:\n\n${itemLines.join('\n')}\n\nTotal: ${grandPcs} pcs · ~${grandWt.toFixed(1)} g (925 Sterling Silver)\nPlease confirm production timeline.`;
+    return `Hello ${targetName},\n\nPlease find attached the A4 Order Sheet image from The Velvet Box:\n\n${itemLines.join('\n')}\n\nTotal: ${grandPcs} pcs · ~${grandWt.toFixed(1)} g (925 Sterling Silver)\nPlease confirm production timeline.`;
+  }
+
+  function renderWhatsappImagesBundle(selectedOrders) {
+    if (!whatsappImagesBundleGrid || !whatsappImagesBundleCount) return;
+    clearEl(whatsappImagesBundleGrid);
+    const entries = [];
+    selectedOrders.forEach((o) => {
+      getOrderImages(o).forEach((url, idx) => {
+        entries.push({ sku: o.sku, product: o.product, url, index: idx });
+      });
+    });
+    whatsappImagesBundleCount.textContent = `${entries.length} WebP ${entries.length === 1 ? 'image' : 'images'}`;
+    if (whatsappImagesBundleWrap) {
+      whatsappImagesBundleWrap.hidden = false;
+    }
+    if (entries.length === 0) {
+      const msg = document.createElement('span');
+      msg.className = 'font-body text-body-sm text-on-surface-variant';
+      msg.textContent = 'No product photos attached to the selected orders.';
+      whatsappImagesBundleGrid.appendChild(msg);
+      return;
+    }
+    entries.forEach((item) => {
+      const chip = document.createElement('div');
+      chip.className = 'relative w-16 h-16 rounded-sm overflow-hidden border border-border-subtle bg-thumb-placeholder shrink-0';
+      chip.title = `${item.sku} · ${item.product}`;
+      const img = document.createElement('img');
+      img.src = item.url;
+      img.alt = `${item.sku} photo ${item.index + 1}`;
+      img.className = 'w-full h-full object-cover';
+      chip.appendChild(img);
+
+      const badge = document.createElement('span');
+      badge.className = 'absolute bottom-0.5 left-0.5 px-1 py-0.5 rounded-sm bg-on-surface/85 text-surface font-mono text-[9px] leading-none font-semibold';
+      badge.textContent = item.index === 0 ? '1st' : `#${item.index + 1}`;
+      chip.appendChild(badge);
+      whatsappImagesBundleGrid.appendChild(chip);
+    });
   }
 
   function renderKarigarSelector() {
@@ -1778,7 +2610,87 @@
     });
   }
 
-  // ---- Inline Dashboard ----
+  // ---- Inline Dashboard & Deadline Alerts ----
+  function renderDashboardAlerts() {
+    if (!inlineDashAlertsList || !inlineDashAlertCountBadge) return;
+    clearEl(inlineDashAlertsList);
+
+    const alertItems = ordersData
+      .map((order) => ({ order, state: getOrderDeadlineState(order) }))
+      .filter((x) => x.state.isAlert)
+      .sort((a, b) => {
+        if (a.state.isExpired !== b.state.isExpired) return a.state.isExpired ? -1 : 1;
+        return a.state.msRemaining - b.state.msRemaining;
+      });
+
+    inlineDashAlertCountBadge.textContent = `${alertItems.length} ${alertItems.length === 1 ? 'alert' : 'alerts'}`;
+    inlineDashAlertCountBadge.className = alertItems.length > 0
+      ? 'inline-flex items-center px-md py-xs rounded-pill bg-negative/10 text-negative font-label text-label-sm tabular-nums'
+      : 'inline-flex items-center px-md py-xs rounded-pill bg-status-delivered-bg text-status-delivered-text font-label text-label-sm tabular-nums';
+
+    if (alertItems.length === 0) {
+      const calm = document.createElement('div');
+      calm.className = 'rounded-md border border-dashed border-border-subtle bg-surface-computed px-lg py-md flex items-center gap-sm font-body text-body-sm text-on-surface-variant';
+      calm.appendChild(createIconSpan('check_circle', 'text-[18px] text-positive shrink-0'));
+      const txt = document.createElement('span');
+      txt.textContent = 'All active orders are safely on schedule. No upcoming 2-day or 8-hour alerts.';
+      calm.appendChild(txt);
+      inlineDashAlertsList.appendChild(calm);
+      return;
+    }
+
+    alertItems.forEach(({ order, state }) => {
+      const card = document.createElement('div');
+      card.className = `rounded-md border ${state.isExpired ? 'border-negative/30 bg-negative/5' : 'border-border-subtle bg-surface-computed'} px-lg py-md flex flex-wrap items-center justify-between gap-md`;
+
+      const left = document.createElement('div');
+      left.className = 'flex items-center gap-md min-w-0';
+      const iconBox = document.createElement('span');
+      iconBox.className = `w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0 ${state.badgeCls}`;
+      iconBox.appendChild(createIconSpan(state.isExpired ? 'error' : 'alarm', 'text-[18px]'));
+
+      const info = document.createElement('div');
+      info.className = 'flex flex-col gap-0.5 min-w-0';
+      const top = document.createElement('div');
+      top.className = 'flex flex-wrap items-center gap-sm';
+      const sku = document.createElement('span');
+      sku.className = 'font-title text-title-sm text-on-surface tabular-nums';
+      sku.textContent = order.sku;
+      const prod = document.createElement('span');
+      prod.className = 'font-body text-body-md text-on-surface truncate';
+      prod.textContent = order.product;
+      const tag = document.createElement('span');
+      tag.className = `inline-flex items-center px-sm py-0.5 rounded-pill font-label text-label-sm whitespace-nowrap ${state.badgeCls}`;
+      tag.textContent = state.label;
+      top.appendChild(sku);
+      top.appendChild(prod);
+      top.appendChild(tag);
+
+      const sub = document.createElement('span');
+      sub.className = 'font-label text-label-sm text-on-surface-variant truncate';
+      sub.textContent = `${order.manufacturer} · ${state.detail}`;
+      info.appendChild(top);
+      info.appendChild(sub);
+
+      left.appendChild(iconBox);
+      left.appendChild(info);
+
+      const openBtn = document.createElement('button');
+      openBtn.type = 'button';
+      openBtn.className = 'inline-flex items-center gap-xs px-lg py-xs rounded-full bg-surface border border-border-subtle text-on-surface font-label text-label-sm hover:border-primary hover:text-primary transition-colors shrink-0';
+      openBtn.textContent = 'Open order';
+      openBtn.addEventListener('click', () => {
+        if (searchInput) searchInput.value = order.sku || '';
+        switchToOrders('all', false);
+        openDeliveryModal(order);
+      });
+
+      card.appendChild(left);
+      card.appendChild(openBtn);
+      inlineDashAlertsList.appendChild(card);
+    });
+  }
+
   function renderInlineDashboard() {
     const pending = ordersData.filter((o) => o.status === 'Pending');
     const ordered = ordersData.filter((o) => o.status === 'Ordered');
@@ -1806,6 +2718,8 @@
     setText('inlineDashPartialSub', `${partialDelPcs} / ${partialTotPcs} pcs delivered`);
     setText('inlineDashTotalWeight', `${totalWt.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} g`);
     setText('inlineDashTotalWeightSub', `${openWt.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} g open · ${totalPcs} pcs`);
+
+    renderDashboardAlerts();
 
     const recentEl = document.getElementById('inlineDashRecentOrders');
     if (recentEl) {
@@ -1894,7 +2808,7 @@
     }
   }
 
-  // ---- Manufacturers (Karigar Hub) ----
+  // ---- Manufacturers (Karigar Hub) + Trust & Time Management Score ----
   function syncManufacturerSelects() {
     if (manufacturerFilter) {
       const prev = manufacturerFilter.value || 'all';
@@ -1946,25 +2860,133 @@
     if (manufacturerDialog) manufacturerDialog.showModal();
   }
 
+  function openManufacturerHistoryModal(mfr) {
+    if (!mfrHistoryDialog || !mfr) return;
+    const stats = computeManufacturerStats(mfr.name);
+    if (mfrHistoryDialogTitle) mfrHistoryDialogTitle.textContent = mfr.name;
+    if (mfrHistorySubtitle) {
+      mfrHistorySubtitle.textContent = [mfr.phone, mfr.location].filter(Boolean).join(' · ');
+    }
+    if (mfrHistoryScoreSummary) {
+      clearEl(mfrHistoryScoreSummary);
+      mfrHistoryScoreSummary.appendChild(mkSummaryCard('Trust rating', `${stats.trustRating} ★`, 'Out of 5.0', 'text-on-surface'));
+      mfrHistoryScoreSummary.appendChild(
+        mkSummaryCard(
+          'Time mgmt',
+          `${stats.timeScore}%`,
+          stats.expired > 0 ? `${stats.expired} expired` : 'On schedule',
+          stats.timeScore >= 80 ? 'text-positive' : stats.timeScore >= 55 ? 'text-status-partial-text' : 'text-negative'
+        )
+      );
+      mfrHistoryScoreSummary.appendChild(mkSummaryCard('On-time', String(stats.onTime), `of ${stats.total} orders`, 'text-positive'));
+      mfrHistoryScoreSummary.appendChild(
+        mkSummaryCard(
+          'Expired / Alerts',
+          `${stats.expired} / ${stats.alerts}`,
+          'Overdue / upcoming',
+          stats.expired > 0 ? 'text-negative' : 'text-on-surface'
+        )
+      );
+    }
+
+    if (mfrHistoryOrderList) {
+      clearEl(mfrHistoryOrderList);
+      if (stats.orders.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'rounded-md border border-dashed border-border-subtle bg-surface-computed p-xl text-center font-body text-body-sm text-on-surface-variant';
+        empty.textContent = 'No orders assigned to this manufacturer yet.';
+        mfrHistoryOrderList.appendChild(empty);
+      } else {
+        stats.orders.forEach((o) => {
+          const dState = getOrderDeadlineState(o);
+          const item = document.createElement('div');
+          item.className = 'rounded-md border border-divider bg-surface-computed px-lg py-md flex flex-wrap items-center justify-between gap-sm';
+          const left = document.createElement('div');
+          left.className = 'flex flex-col gap-0.5 min-w-0';
+          const top = document.createElement('div');
+          top.className = 'flex flex-wrap items-center gap-sm';
+          const sku = document.createElement('span');
+          sku.className = 'font-title text-title-sm text-on-surface tabular-nums';
+          sku.textContent = o.sku;
+          const prod = document.createElement('span');
+          prod.className = 'font-body text-body-sm text-on-surface truncate';
+          prod.textContent = o.product;
+          const stBadge = document.createElement('span');
+          stBadge.className = `inline-flex items-center px-sm py-0.5 rounded-pill font-label text-label-sm ${STATUS_BADGE_MAP[o.status] || STATUS_BADGE_MAP.Ordered}`;
+          stBadge.textContent = o.status;
+          top.appendChild(sku);
+          top.appendChild(prod);
+          top.appendChild(stBadge);
+
+          const sub = document.createElement('span');
+          sub.className = 'font-label text-label-sm text-on-surface-variant tabular-nums';
+          sub.textContent = `${o.total_pcs} pcs · Ordered ${formatDisplayDate(o.order_date)}${o.deadline_date ? ` · Due ${formatDisplayDate(o.deadline_date)}` : ''}`;
+          left.appendChild(top);
+          left.appendChild(sub);
+
+          item.appendChild(left);
+          if (dState.state !== 'none' && dState.label) {
+            const dl = document.createElement('span');
+            dl.className = `inline-flex items-center px-sm py-0.5 rounded-pill font-label text-label-sm whitespace-nowrap ${dState.badgeCls}`;
+            dl.textContent = dState.label;
+            item.appendChild(dl);
+          }
+          mfrHistoryOrderList.appendChild(item);
+        });
+      }
+    }
+
+    mfrHistoryDialog.showModal();
+  }
+
   function renderManufacturersList() {
     if (!manufacturersList) return;
     clearEl(manufacturersList);
     manufacturersData.forEach((k) => {
+      const stats = computeManufacturerStats(k.name);
       const row = document.createElement('div');
-      row.className = 'rounded-md bg-surface border border-divider/80 shadow-[0_2px_12px_rgba(30,20,60,0.04)] px-xl py-lg flex flex-wrap items-center justify-between gap-lg hover:bg-surface-hover transition-colors duration-state-change';
+      row.className = 'mfr-card rounded-md bg-surface border border-divider/80 shadow-[0_2px_12px_rgba(30,20,60,0.04)] px-xl py-lg flex flex-wrap items-center justify-between gap-lg hover:bg-surface-hover transition-colors duration-state-change';
 
       const info = document.createElement('div');
-      info.className = 'flex flex-col gap-xs min-w-[220px]';
+      info.className = 'flex flex-col gap-xs min-w-[240px] flex-1';
+      const nameRow = document.createElement('div');
+      nameRow.className = 'flex flex-wrap items-center gap-sm';
       const nameEl = document.createElement('span');
       nameEl.setAttribute('data-design-text-token', 'title-sm');
       nameEl.className = 'font-title text-title-sm text-on-surface';
       nameEl.textContent = k.name;
+
+      const trustBadge = document.createElement('span');
+      trustBadge.className = 'inline-flex items-center px-sm py-0.5 rounded-pill bg-status-partial-bg text-status-partial-text font-label text-label-sm tabular-nums';
+      trustBadge.textContent = `${stats.trustRating} ★ Trust`;
+
+      const scoreBadge = document.createElement('span');
+      const scoreCls = stats.timeScore >= 80
+        ? 'bg-status-delivered-bg text-status-delivered-text'
+        : stats.timeScore >= 55
+          ? 'bg-status-partial-bg text-status-partial-text'
+          : 'bg-negative/10 text-negative';
+      scoreBadge.className = `inline-flex items-center px-sm py-0.5 rounded-pill font-label text-label-sm tabular-nums ${scoreCls}`;
+      scoreBadge.textContent = `${stats.timeScore}% Time Mgmt`;
+
+      nameRow.appendChild(nameEl);
+      nameRow.appendChild(trustBadge);
+      nameRow.appendChild(scoreBadge);
+
+      if (stats.expired > 0) {
+        const expBadge = document.createElement('span');
+        expBadge.className = 'inline-flex items-center px-sm py-0.5 rounded-pill bg-negative/10 text-negative font-label text-label-sm tabular-nums';
+        expBadge.textContent = `${stats.expired} expired`;
+        nameRow.appendChild(expBadge);
+      }
+
+      const metaRow = document.createElement('div');
+      metaRow.className = 'flex flex-wrap items-center gap-md';
       const phoneEl = document.createElement('span');
       phoneEl.setAttribute('data-design-text-token', 'mono-sm');
       phoneEl.className = 'font-mono text-mono-sm text-on-surface-variant tabular-nums';
       phoneEl.textContent = k.phone;
-      info.appendChild(nameEl);
-      info.appendChild(phoneEl);
+      metaRow.appendChild(phoneEl);
       if (k.location) {
         const locWrap = document.createElement('span');
         locWrap.className = 'inline-flex items-center gap-xs font-label text-label-sm text-on-surface-variant';
@@ -1972,16 +2994,29 @@
         const locText = document.createElement('span');
         locText.textContent = k.location;
         locWrap.appendChild(locText);
-        info.appendChild(locWrap);
+        metaRow.appendChild(locWrap);
       }
 
       const specEl = document.createElement('p');
       specEl.setAttribute('data-design-text-token', 'body-sm');
-      specEl.className = 'font-body text-body-sm text-on-surface-variant flex-1 min-w-[220px]';
+      specEl.className = 'font-body text-body-sm text-on-surface-variant';
       specEl.textContent = k.specialty || '925 Sterling Silver manufacturer';
+
+      info.appendChild(nameRow);
+      info.appendChild(metaRow);
+      info.appendChild(specEl);
 
       const actions = document.createElement('div');
       actions.className = 'flex items-center gap-sm shrink-0';
+
+      const recordBtn = document.createElement('button');
+      recordBtn.type = 'button';
+      recordBtn.className = 'inline-flex items-center gap-xs px-md py-xs rounded-full bg-surface-muted text-on-surface font-label text-label-sm hover:bg-nav-hover hover:text-primary transition-colors duration-state-change';
+      recordBtn.appendChild(createIconSpan('history', 'text-[15px]'));
+      const recLabel = document.createElement('span');
+      recLabel.textContent = `Record (${stats.total})`;
+      recordBtn.appendChild(recLabel);
+      recordBtn.addEventListener('click', () => openManufacturerHistoryModal(k));
 
       const editBtn = document.createElement('button');
       editBtn.type = 'button';
@@ -1995,29 +3030,32 @@
       delBtn.className = 'inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-muted text-on-surface-variant hover:bg-negative/10 hover:text-negative transition-colors duration-state-change';
       delBtn.setAttribute('aria-label', `Delete ${k.name}`);
       delBtn.appendChild(createIconSpan('delete', 'text-[16px]'));
-      delBtn.addEventListener('click', async () => {
-        try {
-          await apiFetch(`/api/manufacturers/${encodeURIComponent(k.id)}`, { method: 'DELETE' });
-          await refreshManufacturers();
-          showToast(`Removed ${k.name}`);
-        } catch (err) {
-          showToast(err.message || 'Could not remove manufacturer');
-        }
+      delBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openDeleteConfirmPopover(delBtn, `Remove ${k.name}?`, async () => {
+          try {
+            await apiFetch(`/api/manufacturers/${encodeURIComponent(k.id)}`, { method: 'DELETE' });
+            await refreshManufacturers();
+            showToast(`Removed ${k.name}`);
+          } catch (err) {
+            showToast(err.message || 'Could not remove manufacturer');
+          }
+        });
       });
 
+      actions.appendChild(recordBtn);
       actions.appendChild(editBtn);
       actions.appendChild(delBtn);
 
       row.appendChild(info);
-      row.appendChild(specEl);
       row.appendChild(actions);
       manufacturersList.appendChild(row);
     });
   }
 
   // ---- Navigation ----
-  const activeNavClass = 'px-lg py-sm rounded-pill bg-nav-hover text-primary-hover font-semibold whitespace-nowrap transition-colors duration-state-change';
-  const inactiveNavClass = 'px-lg py-sm rounded-pill text-on-surface-variant hover:bg-nav-hover whitespace-nowrap transition-colors duration-state-change';
+  const activeNavClass = 'px-lg py-sm rounded-pill bg-nav-hover text-primary-hover font-semibold whitespace-nowrap transition-colors duration-state-change cursor-pointer';
+  const inactiveNavClass = 'px-lg py-sm rounded-pill text-on-surface-variant hover:bg-nav-hover whitespace-nowrap transition-colors duration-state-change cursor-pointer';
 
   function setActiveNav(target) {
     [navDashboardLink, navOrdersLink, navManufacturersLink].forEach((link) => {
@@ -2045,6 +3083,7 @@
   }
 
   function switchToDashboard() {
+    openMakingOrderMenu();
     renderInlineDashboard();
     hideAllViews();
     if (dashboardView) {
@@ -2055,19 +3094,28 @@
   }
 
   function switchToOrders(statusFilter, openNew) {
+    openMakingOrderMenu();
     hideAllViews();
     if (ordersView) ordersView.classList.remove('hidden');
     setActiveNav(navOrdersLink);
     if (statusFilter) {
-      const targetTab = statusTabs.find(
-        (t) => (t.dataset.statusTab || '').toLowerCase() === statusFilter.toLowerCase()
-      );
-      if (targetTab) targetTab.click();
+      activeStatus = statusFilter;
+      if (statusFilterEl) {
+        const matchOpt = Array.from(statusFilterEl.options).find(
+          (o) => o.value.toLowerCase() === statusFilter.toLowerCase()
+        );
+        if (matchOpt) {
+          activeStatus = matchOpt.value;
+          statusFilterEl.value = matchOpt.value;
+        }
+      }
+      renderOrdersList();
     }
     if (openNew) openNewOrderModal();
   }
 
   function switchToManufacturers() {
+    openMakingOrderMenu();
     renderManufacturersList();
     hideAllViews();
     if (manufacturersView) {
@@ -2077,7 +3125,7 @@
     setActiveNav(navManufacturersLink);
   }
 
-  // ---- Settings Modal (Users, Login/Switch, Activity Log) ----
+  // ---- Settings Hub ↔ Team Access Modal (Edit, Deactivate, Delete & Password Eye preserved) ----
   function resetUserForm() {
     editingUserId = null;
     pendingUserPhotoUrl = '';
@@ -2157,11 +3205,12 @@
   }
 
   function renderUsersList() {
+    const countLabel = `${usersData.length} ${usersData.length === 1 ? 'user' : 'users'}`;
+    if (usersCountBadge) usersCountBadge.textContent = countLabel;
+    if (hubUsersCountBadge) hubUsersCountBadge.textContent = countLabel;
     if (!usersListEl) return;
     clearEl(usersListEl);
-    if (usersCountBadge) {
-      usersCountBadge.textContent = `${usersData.length} ${usersData.length === 1 ? 'user' : 'users'}`;
-    }
+
     usersData.forEach((u) => {
       const isLogged = Boolean(currentUser && currentUser.email.toLowerCase() === u.email.toLowerCase());
       const isActive = u.is_active !== false;
@@ -2257,18 +3306,21 @@
         delBtn.setAttribute('aria-label', `Remove ${u.name}`);
         delBtn.title = `Delete ${u.name}`;
         delBtn.appendChild(createIconSpan('delete', 'text-[16px]'));
-        delBtn.addEventListener('click', async () => {
-          try {
-            await apiFetch(`/api/users/${encodeURIComponent(u.id)}`, { method: 'DELETE' });
-            if (editingUserId === u.id) resetUserForm();
-            await refreshUsers();
-            showToast(`Removed user ${u.name}`);
-            if (currentUser && currentUser.id === u.id) {
-              await handleSignOut('hero');
+        delBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openDeleteConfirmPopover(delBtn, `Delete ${u.name}?`, async () => {
+            try {
+              await apiFetch(`/api/users/${encodeURIComponent(u.id)}`, { method: 'DELETE' });
+              if (editingUserId === u.id) resetUserForm();
+              await refreshUsers();
+              showToast(`Removed user ${u.name}`);
+              if (currentUser && currentUser.id === u.id) {
+                await handleSignOut('hero');
+              }
+            } catch (err) {
+              showToast(err.message || 'Could not remove user');
             }
-          } catch (err) {
-            showToast(err.message || 'Could not remove user');
-          }
+          });
         });
         actions.appendChild(delBtn);
       }
@@ -2341,6 +3393,24 @@
     });
   }
 
+  function showSettingsHub() {
+    if (settingsHubView) settingsHubView.hidden = false;
+    if (settingsTeamAccessView) settingsTeamAccessView.hidden = true;
+    if (settingsBackToHubBtn) settingsBackToHubBtn.hidden = true;
+    if (settingsDialogTitle) settingsDialogTitle.textContent = 'Settings';
+    if (settingsDialogSubtitle) settingsDialogSubtitle.textContent = 'Manage workspace preferences, team access, and account controls';
+    refreshUsers().catch(() => {});
+  }
+
+  function openTeamAccessSection(tabName) {
+    if (settingsHubView) settingsHubView.hidden = true;
+    if (settingsTeamAccessView) settingsTeamAccessView.hidden = false;
+    if (settingsBackToHubBtn) settingsBackToHubBtn.hidden = false;
+    if (settingsDialogTitle) settingsDialogTitle.textContent = 'Team Access';
+    if (settingsDialogSubtitle) settingsDialogSubtitle.textContent = 'Create employee profiles, sign in with email & password, and track all user activity';
+    switchSettingsTab(tabName || 'users');
+  }
+
   function switchSettingsTab(tabName) {
     settingsTabBtns.forEach((btn) => {
       const isActive = btn.dataset.settingsTab === tabName;
@@ -2357,8 +3427,13 @@
     if (tabName === 'activity') refreshActivity().catch(() => {});
   }
 
-  function openSettingsModal(initialTab) {
-    switchSettingsTab(initialTab || 'users');
+  function openSettingsModal(initialMode) {
+    closeProfileDropdown();
+    if (!initialMode || initialMode === 'hub') {
+      showSettingsHub();
+    } else {
+      openTeamAccessSection(initialMode);
+    }
     if (settingsDialog) settingsDialog.showModal();
   }
 
@@ -2376,6 +3451,8 @@
   }
 
   function openLoginGate(step) {
+    closeProfileDropdown();
+    closeDeleteConfirmPopover();
     if (ambientLayer) ambientLayer.classList.remove('login-nodes-fallen');
     if (loginGate) loginGate.hidden = false;
     if (appShell) appShell.hidden = true;
@@ -2391,6 +3468,7 @@
   }
 
   async function handleSignOut(startStep) {
+    closeProfileDropdown();
     try {
       await apiFetch('/api/auth/logout', { method: 'POST' });
     } catch {
@@ -2446,20 +3524,118 @@
   }
 
   // ---- Wire Event Listeners ----
+  initThemePreference();
+
+  // Header Making-Order menu & Profile dropdown
+  if (navMakingOrderBtn) navMakingOrderBtn.addEventListener('click', openMakingOrderMenu);
+  if (navBackToMakingOrderBtn) navBackToMakingOrderBtn.addEventListener('click', closeMakingOrderMenu);
+  if (activeUserChip) {
+    activeUserChip.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleProfileDropdown();
+    });
+  }
+  if (themeLightBtn) themeLightBtn.addEventListener('click', () => setAppTheme('light'));
+  if (themeDarkBtn) themeDarkBtn.addEventListener('click', () => setAppTheme('dark'));
+  if (openSettingsBtn) openSettingsBtn.addEventListener('click', () => openSettingsModal('hub'));
+  if (headerSignOutBtn) headerSignOutBtn.addEventListener('click', () => handleSignOut('hero'));
+
+  // Anchored Delete Confirm Popover handlers
+  if (deleteConfirmNoBtn) deleteConfirmNoBtn.addEventListener('click', closeDeleteConfirmPopover);
+  if (deleteConfirmYesBtn) {
+    deleteConfirmYesBtn.addEventListener('click', async () => {
+      const cb = pendingDeleteConfirmCb;
+      closeDeleteConfirmPopover();
+      if (cb) await cb();
+    });
+  }
+  document.addEventListener('click', (e) => {
+    if (profileDropdownMenu && !profileDropdownMenu.hidden && profileMenuWrap && !profileMenuWrap.contains(e.target)) {
+      closeProfileDropdown();
+    }
+    if (deleteConfirmPopover && !deleteConfirmPopover.hidden && !deleteConfirmPopover.contains(e.target)) {
+      if (!pendingDeleteAnchor || !pendingDeleteAnchor.contains(e.target)) {
+        closeDeleteConfirmPopover();
+      }
+    }
+  });
+  window.addEventListener('resize', positionDeleteConfirmPopover);
+  window.addEventListener('scroll', positionDeleteConfirmPopover, true);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeProfileDropdown();
+      closeDeleteConfirmPopover();
+    }
+    if (lightboxDialog && lightboxDialog.open) {
+      if (e.key === 'ArrowRight') scrollLightboxToIndex(lightboxIndex + 1);
+      else if (e.key === 'ArrowLeft') scrollLightboxToIndex(lightboxIndex - 1);
+      else if (e.key === '+' || e.key === '=') {
+        lightboxZoom = Math.min(3, Number((lightboxZoom + 0.25).toFixed(2)));
+        applyLightboxZoom();
+      } else if (e.key === '-') {
+        lightboxZoom = Math.max(1, Number((lightboxZoom - 0.25).toFixed(2)));
+        applyLightboxZoom();
+      } else if (e.key === '0') {
+        lightboxZoom = 1;
+        applyLightboxZoom();
+      }
+    }
+  });
+
+  // Lightbox controls
+  if (closeLightboxBtn) closeLightboxBtn.addEventListener('click', () => lightboxDialog.close());
+  if (lightboxPrevBtn) lightboxPrevBtn.addEventListener('click', () => scrollLightboxToIndex(lightboxIndex - 1));
+  if (lightboxNextBtn) lightboxNextBtn.addEventListener('click', () => scrollLightboxToIndex(lightboxIndex + 1));
+  if (lightboxZoomInBtn) {
+    lightboxZoomInBtn.addEventListener('click', () => {
+      lightboxZoom = Math.min(3, Number((lightboxZoom + 0.25).toFixed(2)));
+      applyLightboxZoom();
+    });
+  }
+  if (lightboxZoomOutBtn) {
+    lightboxZoomOutBtn.addEventListener('click', () => {
+      lightboxZoom = Math.max(1, Number((lightboxZoom - 0.25).toFixed(2)));
+      applyLightboxZoom();
+    });
+  }
+  if (lightboxZoomResetBtn) {
+    lightboxZoomResetBtn.addEventListener('click', () => {
+      lightboxZoom = 1;
+      applyLightboxZoom();
+    });
+  }
+  if (lightboxScrollTrack) {
+    let scrollDebounce = null;
+    lightboxScrollTrack.addEventListener('scroll', () => {
+      if (scrollDebounce) clearTimeout(scrollDebounce);
+      scrollDebounce = setTimeout(() => {
+        if (!lightboxScrollTrack.clientWidth) return;
+        const idx = Math.round(lightboxScrollTrack.scrollLeft / lightboxScrollTrack.clientWidth);
+        if (idx !== lightboxIndex && idx >= 0 && idx < lightboxImages.length) {
+          lightboxIndex = idx;
+          updateLightboxCounterAndThumbs();
+        }
+      }, 60);
+    }, { passive: true });
+  }
+  if (lightboxEditOrderBtn) {
+    lightboxEditOrderBtn.addEventListener('click', () => {
+      const target = lightboxOrder;
+      if (lightboxDialog && lightboxDialog.open) lightboxDialog.close();
+      if (target) openEditOrderModal(target);
+    });
+  }
+
+  // Orders filters
   bindChipInput(modalNewMetalInput, modalAddMetalBtn, modalMetals, modalMetalChips, 'metal');
 
-  statusTabs.forEach((tab) => {
-    tab.addEventListener('click', () => {
-      activeStatus = tab.dataset.statusTab || 'all';
-      statusTabs.forEach((t) => {
-        const isActive = t === tab;
-        t.className = isActive
-          ? 'status-tab px-lg py-sm rounded-full bg-on-surface text-surface font-label text-label-md shadow-[0_2px_10px_rgba(30,20,60,0.08)] transition-colors duration-state-change'
-          : 'status-tab px-lg py-sm rounded-full bg-surface text-on-surface-variant border border-border-subtle/80 font-label text-label-md hover:bg-surface-hover transition-colors duration-state-change';
-      });
+  if (statusFilterEl) {
+    statusFilterEl.addEventListener('change', () => {
+      activeStatus = statusFilterEl.value || 'all';
       renderOrdersList();
     });
-  });
+  }
 
   if (searchInput) {
     searchInput.addEventListener('input', renderOrdersList);
@@ -2477,21 +3653,44 @@
     });
   }
 
+  // Multi-image WebP conversion & ImageKit upload (max 5)
   if (modalImageInput) {
     modalImageInput.addEventListener('change', async (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
+      const files = Array.from(e.target.files || []);
+      if (files.length === 0) return;
+      const remainingSlots = Math.max(0, 5 - pendingOrderImages.length);
+      if (remainingSlots === 0) {
+        showToast('Maximum 5 product images allowed');
+        modalImageInput.value = '';
+        return;
+      }
+      const batch = files.slice(0, remainingSlots);
       isOrderImageUploading = true;
-      if (modalImageName) modalImageName.textContent = 'Uploading to ImageKit…';
+      renderModalImagesGrid(`Converting & uploading ${batch.length} WebP ${batch.length === 1 ? 'image' : 'images'}…`);
+      let uploadedCount = 0;
       try {
-        const cdnUrl = await uploadToImageKit(file);
-        setModalImage(cdnUrl, file.name);
-        showToast('Product photo uploaded');
+        for (const file of batch) {
+          const webpFile = await convertImageFileToWebP(file);
+          const cdnUrl = await uploadToImageKit(webpFile);
+          const clean = safeUrl(cdnUrl);
+          if (clean && !pendingOrderImages.includes(clean) && pendingOrderImages.length < 5) {
+            pendingOrderImages.push(clean);
+            uploadedCount += 1;
+          }
+        }
+        renderModalImagesGrid();
+        if (uploadedCount > 0) {
+          showToast(`${uploadedCount} WebP ${uploadedCount === 1 ? 'image' : 'images'} uploaded`);
+        }
+        if (files.length > remainingSlots) {
+          showToast('Only the first 5 product images were kept');
+        }
       } catch (err) {
+        renderModalImagesGrid();
         showToast(err.message || 'Image upload failed');
-        setModalImage(pendingOrderImageUrl, pendingOrderImageUrl ? 'product-image.jpg' : '');
       } finally {
         isOrderImageUploading = false;
+        modalImageInput.value = '';
       }
     });
   }
@@ -2512,7 +3711,11 @@
       const product = (modalProduct ? modalProduct.value : '').trim();
       const manufacturer = modalManufacturer ? modalManufacturer.value : '';
       const orderDate = modalOrderDate ? modalOrderDate.value : new Date().toISOString().slice(0, 10);
+      const deadlineDate = modalDeadlineDate ? modalDeadlineDate.value : '';
+      const notes = (modalNotes ? modalNotes.value : '').trim();
       const wtPerPc = Math.max(0, parseFloat(modalWeightPc ? modalWeightPc.value : '0') || 0);
+      const actualRaw = modalActualWeight ? modalActualWeight.value.trim() : '';
+      const actualWeightVal = actualRaw !== '' ? Math.max(0, parseFloat(actualRaw) || 0) : undefined;
 
       const flatVariants = [];
       modalColorGroups.forEach((group) => {
@@ -2532,12 +3735,19 @@
         product: product || 'Silver Jewellery Design',
         manufacturer: manufacturer || (manufacturersData[0] ? manufacturersData[0].name : ''),
         order_date: orderDate,
+        deadline_date: deadlineDate,
         weight_per_pc: wtPerPc,
         metal: modalMetals.join(', ') || '925 Sterling Silver',
-        image_url: pendingOrderImageUrl,
+        images: pendingOrderImages,
+        image_url: pendingOrderImages[0] || '',
+        notes,
         variants: flatVariants,
       };
+      if (actualWeightVal !== undefined) {
+        payload.actual_total_weight = actualWeightVal;
+      }
 
+      if (saveOrderBtn) saveOrderBtn.disabled = true;
       try {
         if (activeEditOrderId) {
           await apiFetch(`/api/orders/${encodeURIComponent(activeEditOrderId)}`, {
@@ -2552,10 +3762,13 @@
         showToast(`${sku || 'Order'} saved`);
       } catch (err) {
         showToast(err.message || 'Could not save order');
+      } finally {
+        if (saveOrderBtn) saveOrderBtn.disabled = false;
       }
     });
   }
 
+  // Bill Upload + Save persistence fix (preserved verbatim)
   if (deliveryBillInput) {
     deliveryBillInput.addEventListener('change', async (e) => {
       const file = e.target.files && e.target.files[0];
@@ -2688,6 +3901,8 @@
   if (cancelDeliveryDialogBtn) cancelDeliveryDialogBtn.addEventListener('click', () => deliveryDialog.close());
   if (closeHistoryDialogBtn) closeHistoryDialogBtn.addEventListener('click', () => historyDialog.close());
   if (doneHistoryDialogBtn) doneHistoryDialogBtn.addEventListener('click', () => historyDialog.close());
+  if (closeOrderAuditDialogBtn) closeOrderAuditDialogBtn.addEventListener('click', () => orderAuditDialog.close());
+  if (doneOrderAuditDialogBtn) doneOrderAuditDialogBtn.addEventListener('click', () => orderAuditDialog.close());
 
   if (toggleSelectModeCheckbox) {
     toggleSelectModeCheckbox.addEventListener('change', () => {
@@ -2699,6 +3914,7 @@
     });
   }
 
+  // ---- Exact A4 Landscape PDF Print Handlers (preserved verbatim) ----
   let currentOrderSheetOrders = [];
   let pendingOrderSheetCleanup = false;
   let closeDialogAfterPrint = false;
@@ -2819,6 +4035,7 @@
     });
   }
 
+  // ---- WhatsApp Modal Handlers (Preserves Direct Desktop WhatsApp Web Flow) ----
   if (sendWhatsappSheetBtn) {
     sendWhatsappSheetBtn.addEventListener('click', () => {
       const selected = getSelectedOrders();
@@ -2837,7 +4054,7 @@
           selectedKarigarHint.textContent = `Sending to ${selectedKarigar.name} (${selectedKarigar.phone})`;
           selectedKarigarHint.className = 'font-label text-label-sm text-whatsapp-green';
         } else {
-          selectedKarigarHint.textContent = 'Choose a karigar to send the PDF sheet & order text';
+          selectedKarigarHint.textContent = 'Choose a karigar to send the sheet image & order text';
           selectedKarigarHint.className = 'font-label text-label-sm text-on-surface-variant';
         }
       }
@@ -2851,6 +4068,7 @@
           selectedKarigar ? selectedKarigar.name : null
         );
       }
+      renderWhatsappImagesBundle(selected);
       if (whatsappSheetPages) {
         clearEl(whatsappSheetPages);
         selected.forEach((o) => whatsappSheetPages.appendChild(buildOrderSheetTable(o)));
@@ -2962,9 +4180,11 @@
     });
   }
 
+  // Manufacturers Handlers
   if (addManufacturerBtn) addManufacturerBtn.addEventListener('click', () => openManufacturerModal(null));
   if (closeManufacturerDialogBtn) closeManufacturerDialogBtn.addEventListener('click', () => manufacturerDialog.close());
   if (cancelManufacturerDialogBtn) cancelManufacturerDialogBtn.addEventListener('click', () => manufacturerDialog.close());
+  if (closeMfrHistoryDialogBtn) closeMfrHistoryDialogBtn.addEventListener('click', () => mfrHistoryDialog.close());
 
   if (manufacturerForm) {
     manufacturerForm.addEventListener('submit', async (e) => {
@@ -2998,6 +4218,7 @@
     });
   }
 
+  // Navigation Handlers
   if (navDashboardLink) {
     navDashboardLink.addEventListener('click', (e) => {
       e.preventDefault();
@@ -3028,8 +4249,9 @@
     });
   }
 
-  if (openSettingsBtn) openSettingsBtn.addEventListener('click', () => openSettingsModal('users'));
-  if (activeUserChip) activeUserChip.addEventListener('click', () => openSettingsModal('login'));
+  // Settings Hub & Team Access Handlers
+  if (openTeamAccessBtn) openTeamAccessBtn.addEventListener('click', () => openTeamAccessSection('users'));
+  if (settingsBackToHubBtn) settingsBackToHubBtn.addEventListener('click', showSettingsHub);
   if (closeSettingsDialogBtn) closeSettingsDialogBtn.addEventListener('click', () => settingsDialog.close());
   settingsTabBtns.forEach((btn) => {
     btn.addEventListener('click', () => switchSettingsTab(btn.dataset.settingsTab || 'users'));
@@ -3049,7 +4271,8 @@
       if (!file) return;
       isUserPhotoUploading = true;
       try {
-        const cdnUrl = await uploadToImageKit(file);
+        const webpFile = await convertImageFileToWebP(file);
+        const cdnUrl = await uploadToImageKit(webpFile);
         pendingUserPhotoUrl = cdnUrl;
         if (userPhotoPreview && userPhotoInitial) {
           userPhotoPreview.src = cdnUrl;
@@ -3170,7 +4393,6 @@
   }
 
   if (logoutBtn) logoutBtn.addEventListener('click', () => handleSignOut('hero'));
-  if (headerSignOutBtn) headerSignOutBtn.addEventListener('click', () => handleSignOut('hero'));
   if (loginHeroBtn) loginHeroBtn.addEventListener('click', () => goToGateStep('form'));
   if (gateBackBtn) gateBackBtn.addEventListener('click', () => goToGateStep('hero'));
   if (gateTogglePasswordBtn && gatePasswordInput) {
@@ -3302,6 +4524,8 @@
         const qStatus = params.get('status');
         if (qStatus) {
           switchToOrders(qStatus, false);
+        } else {
+          openMakingOrderMenu();
         }
         if (params.get('action') === 'new') {
           openNewOrderModal();

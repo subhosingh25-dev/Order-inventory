@@ -6,7 +6,7 @@
   <link rel="shortcut icon" type="image/png" href="/favicon.png">
   <link rel="apple-touch-icon" href="/favicon.png">
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-  <script id="tailwind-config" data-stitch-original-src="23b9acfde256f572===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
 globalThis.tailwind = globalThis.tailwind || {};
 globalThis.tailwind.config = {
   darkMode: 'class',
@@ -184,6 +184,205 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       color: #FFFFFF;
       transform: translateY(-2px);
     }
+
+    /* Dark theme (toggled via Profile Menu -> Theme) */
+    html.dark-theme {
+      color-scheme: dark;
+    }
+    html.dark-theme body {
+      background: linear-gradient(135deg, #0D0F17 0%, #141724 55%, #191628 100%) !important;
+      color: #F1F3F9 !important;
+    }
+    html.dark-theme #appShell header,
+    html.dark-theme #appShell section.bg-surface,
+    html.dark-theme #appShell .bg-surface,
+    html.dark-theme dialog.bg-surface,
+    html.dark-theme dialog .bg-surface,
+    html.dark-theme #profileDropdownMenu,
+    html.dark-theme #deleteConfirmPopover {
+      background-color: #171A26 !important;
+      color: #F1F3F9 !important;
+      border-color: #30364D !important;
+    }
+    html.dark-theme #appShell [class*="bg-surface/"],
+    html.dark-theme dialog [class*="bg-surface/"] {
+      background-color: rgba(29, 33, 48, 0.92) !important;
+      color: #F1F3F9 !important;
+    }
+    html.dark-theme #appShell header,
+    html.dark-theme #appShell section.bg-surface,
+    html.dark-theme dialog.bg-surface,
+    html.dark-theme #profileDropdownMenu,
+    html.dark-theme #deleteConfirmPopover {
+      box-shadow: 0 10px 34px rgba(0, 0, 0, 0.42) !important;
+    }
+    html.dark-theme #appShell .order-row,
+    html.dark-theme #appShell .mfr-card,
+    html.dark-theme dialog .bg-surface {
+      background-color: #1F2333 !important;
+      border-color: #2D3248 !important;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.24) !important;
+    }
+    html.dark-theme #appShell .order-row:hover,
+    html.dark-theme #appShell .mfr-card:hover {
+      background-color: #252A3D !important;
+      border-color: #3A415D !important;
+    }
+    html.dark-theme #appShell .bg-surface-computed,
+    html.dark-theme dialog .bg-surface-computed {
+      background-color: #222638 !important;
+    }
+    html.dark-theme #appShell .bg-surface-muted,
+    html.dark-theme dialog .bg-surface-muted {
+      background-color: #292E44 !important;
+    }
+    html.dark-theme #appShell .hover\:bg-surface-hover:hover,
+    html.dark-theme dialog .hover\:bg-surface-hover:hover {
+      background-color: #2E344D !important;
+    }
+    html.dark-theme #appShell .bg-nav-hover,
+    html.dark-theme dialog .bg-nav-hover,
+    html.dark-theme #appShell .hover\:bg-nav-hover:hover,
+    html.dark-theme dialog .hover\:bg-nav-hover:hover {
+      background-color: rgba(217, 78, 59, 0.18) !important;
+    }
+    html.dark-theme #appShell .text-primary,
+    html.dark-theme dialog .text-primary,
+    html.dark-theme #appShell .text-primary-hover,
+    html.dark-theme dialog .text-primary-hover {
+      color: #FF7D6B !important;
+    }
+    html.dark-theme #appShell .text-positive,
+    html.dark-theme dialog .text-positive {
+      color: #4ADE80 !important;
+    }
+    html.dark-theme #appShell .text-negative,
+    html.dark-theme dialog .text-negative {
+      color: #F87171 !important;
+    }
+    html.dark-theme #appShell .text-whatsapp-green,
+    html.dark-theme dialog .text-whatsapp-green {
+      color: #34D374 !important;
+    }
+    html.dark-theme #appShell .text-on-surface,
+    html.dark-theme dialog .text-on-surface {
+      color: #F1F3F9 !important;
+    }
+    html.dark-theme #appShell .text-on-surface-variant,
+    html.dark-theme dialog .text-on-surface-variant {
+      color: #A6ADC8 !important;
+    }
+    html.dark-theme #appShell .bg-on-surface,
+    html.dark-theme dialog .bg-on-surface {
+      background-color: #F1F3F9 !important;
+      color: #141724 !important;
+    }
+    html.dark-theme #appShell .bg-on-surface *,
+    html.dark-theme dialog .bg-on-surface * {
+      color: #141724 !important;
+    }
+    html.dark-theme #appShell .bg-primary,
+    html.dark-theme #appShell .bg-primary *,
+    html.dark-theme dialog .bg-primary,
+    html.dark-theme dialog .bg-primary * {
+      color: #FFFFFF !important;
+    }
+    html.dark-theme #appShell [class*="border-border-subtle"],
+    html.dark-theme #appShell [class*="border-divider"],
+    html.dark-theme dialog [class*="border-border-subtle"],
+    html.dark-theme dialog [class*="border-divider"],
+    html.dark-theme #profileDropdownMenu {
+      border-color: #30364D !important;
+    }
+    html.dark-theme #appShell .bg-divider,
+    html.dark-theme dialog .bg-divider {
+      background-color: #30364D !important;
+    }
+    html.dark-theme #appShell .bg-status-delivered-bg,
+    html.dark-theme dialog .bg-status-delivered-bg {
+      background-color: rgba(34, 197, 94, 0.16) !important;
+    }
+    html.dark-theme #appShell .text-status-delivered-text,
+    html.dark-theme dialog .text-status-delivered-text {
+      color: #4ADE80 !important;
+    }
+    html.dark-theme #appShell .bg-status-ordered-bg,
+    html.dark-theme dialog .bg-status-ordered-bg {
+      background-color: rgba(59, 130, 246, 0.18) !important;
+    }
+    html.dark-theme #appShell .text-status-ordered-text,
+    html.dark-theme dialog .text-status-ordered-text {
+      color: #60A5FA !important;
+    }
+    html.dark-theme #appShell .bg-status-partial-bg,
+    html.dark-theme dialog .bg-status-partial-bg {
+      background-color: rgba(245, 158, 11, 0.18) !important;
+    }
+    html.dark-theme #appShell .text-status-partial-text,
+    html.dark-theme dialog .text-status-partial-text {
+      color: #FBBF24 !important;
+    }
+    html.dark-theme #appShell .bg-status-pending-bg,
+    html.dark-theme dialog .bg-status-pending-bg {
+      background-color: rgba(148, 163, 184, 0.18) !important;
+    }
+    html.dark-theme #appShell .text-status-pending-text,
+    html.dark-theme dialog .text-status-pending-text {
+      color: #CBD5E1 !important;
+    }
+    html.dark-theme #appShell input,
+    html.dark-theme #appShell select,
+    html.dark-theme #appShell textarea,
+    html.dark-theme dialog input,
+    html.dark-theme dialog select,
+    html.dark-theme dialog textarea {
+      background-color: #202436 !important;
+      color: #F1F3F9 !important;
+      border-color: #3C435F !important;
+    }
+    html.dark-theme #appShell input[readonly],
+    html.dark-theme dialog input[readonly] {
+      background-color: #191D2C !important;
+      color: #CBD5E1 !important;
+    }
+    html.dark-theme #appShell input[type="checkbox"],
+    html.dark-theme dialog input[type="checkbox"] {
+      background-color: #202436 !important;
+      border-color: #4A5273 !important;
+    }
+    html.dark-theme #appShell input::placeholder,
+    html.dark-theme dialog input::placeholder,
+    html.dark-theme dialog textarea::placeholder {
+      color: #8289A6 !important;
+    }
+    html.dark-theme #activeUserStatusDot {
+      --tw-ring-color: #171A26 !important;
+    }
+    html.dark-theme #whatsappToast {
+      background-color: rgba(23, 26, 38, 0.94) !important;
+      color: #F1F3F9 !important;
+      border-color: #30364D !important;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45) !important;
+    }
+    /* Keep order sheet preview crisp white even in dark theme */
+    html.dark-theme dialog .order-sheet-page {
+      background-color: #FFFFFF !important;
+      color: #000000 !important;
+      border-color: #C8CDD5 !important;
+    }
+    html.dark-theme dialog .order-sheet-page table,
+    html.dark-theme dialog .order-sheet-page th,
+    html.dark-theme dialog .order-sheet-page td {
+      border-color: #000000 !important;
+      color: #000000 !important;
+    }
+    html.dark-theme dialog .order-sheet-page thead tr,
+    html.dark-theme dialog .order-sheet-page thead th {
+      background-color: #FFFF00 !important;
+      color: #000000 !important;
+    }
+
+    /* Exact A4 Landscape Download Order Sheet PDF print rules (preserved) */
     #printOrderSheetRoot {
       display: none;
     }
@@ -424,37 +623,90 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
   <div id="appShell" hidden class="max-w-[1280px] mx-auto px-lg md:px-4xl py-xl md:py-2xl flex flex-col gap-2xl">
     <!-- Floating Pill Top Navigation Bar -->
-    <header class="bg-surface rounded-full px-xl py-md shadow-[0_4px_20px_rgba(30,20,60,0.06)] flex items-center justify-between gap-md">
-      <button id="activeUserChip" type="button" class="flex items-center gap-md shrink-0 text-left rounded-full pr-sm hover:opacity-90 transition-opacity duration-state-change" title="Active user profile &amp; login">
-        <div class="relative w-9 h-9 rounded-full bg-nav-hover text-primary-hover flex items-center justify-center shrink-0">
-          <span id="activeUserAvatar" class="w-full h-full rounded-full overflow-hidden inline-flex items-center justify-center font-title text-title-sm">A</span>
-          <span id="activeUserStatusDot" class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-whatsapp-green ring-2 ring-surface" aria-hidden="true"></span>
-        </div>
-        <div class="hidden sm:flex flex-col leading-tight">
-          <span id="activeUserName" data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Admin</span>
-          <span id="activeUserRole" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Admin</span>
-        </div>
-      </button>
+    <header class="bg-surface rounded-full px-xl py-md shadow-[0_4px_20px_rgba(30,20,60,0.06)] flex items-center justify-between gap-md relative z-30">
+      <div class="w-10 h-10 flex items-center justify-start shrink-0">
+        <button id="navBackToMakingOrderBtn" type="button" hidden aria-label="Back to Making-Order" title="Back to Making-Order" class="w-9 h-9 rounded-full bg-surface-muted text-on-surface hover:bg-nav-hover hover:text-primary inline-flex items-center justify-center transition-colors duration-state-change cursor-pointer">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_left</span>
+        </button>
+      </div>
 
       <nav aria-label="Primary" class="flex items-center gap-xs overflow-x-auto py-xs">
-        <button id="navDashboardLink" type="button" class="px-lg py-sm rounded-pill text-on-surface-variant hover:bg-nav-hover whitespace-nowrap transition-colors duration-state-change cursor-pointer">
-          <span data-design-text-token="label-lg" class="font-label text-label-lg">Dashboard</span>
-        </button>
-        <button id="navOrdersLink" type="button" aria-current="page" class="px-lg py-sm rounded-pill bg-nav-hover text-primary-hover font-semibold whitespace-nowrap transition-colors duration-state-change cursor-pointer">
-          <span data-design-text-token="label-lg" class="font-label text-label-lg">Orders</span>
-        </button>
-        <button id="navManufacturersLink" type="button" class="px-lg py-sm rounded-pill text-on-surface-variant hover:bg-nav-hover whitespace-nowrap transition-colors duration-state-change cursor-pointer">
-          <span data-design-text-token="label-lg" class="font-label text-label-lg">Manufacturers</span>
-        </button>
+        <div id="navMakingOrderRoot" class="flex items-center gap-xs">
+          <button id="navMakingOrderBtn" type="button" class="px-xl py-sm rounded-pill bg-nav-hover text-primary-hover font-semibold whitespace-nowrap inline-flex items-center gap-xs transition-colors duration-state-change cursor-pointer">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Making-Order</span>
+          </button>
+        </div>
+        <div id="navMakingOrderSub" hidden class="flex items-center gap-xs">
+          <button id="navDashboardLink" type="button" class="px-lg py-sm rounded-pill text-on-surface-variant hover:bg-nav-hover whitespace-nowrap transition-colors duration-state-change cursor-pointer">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Dashboard</span>
+          </button>
+          <button id="navOrdersLink" type="button" aria-current="page" class="px-lg py-sm rounded-pill bg-nav-hover text-primary-hover font-semibold whitespace-nowrap transition-colors duration-state-change cursor-pointer">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Orders</span>
+          </button>
+          <button id="navManufacturersLink" type="button" class="px-lg py-sm rounded-pill text-on-surface-variant hover:bg-nav-hover whitespace-nowrap transition-colors duration-state-change cursor-pointer">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Manufacturers</span>
+          </button>
+        </div>
       </nav>
 
-      <div class="flex items-center gap-xs shrink-0">
-        <button id="headerSignOutBtn" type="button" aria-label="Sign out to login screen" title="Sign out &amp; open Login screen" class="w-9 h-9 rounded-full bg-surface border border-border-subtle text-on-surface-variant inline-flex items-center justify-center hover:bg-nav-hover hover:text-primary-hover transition-colors duration-state-change">
-          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+      <div id="profileMenuWrap" class="relative flex items-center shrink-0">
+        <button id="activeUserChip" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="profileDropdownMenu" class="relative w-10 h-10 rounded-full bg-nav-hover text-primary-hover flex items-center justify-center ring-2 ring-transparent hover:ring-primary/30 transition-all duration-state-change cursor-pointer" title="Account &amp; settings">
+          <span id="activeUserAvatar" class="w-full h-full rounded-full overflow-hidden inline-flex items-center justify-center font-title text-title-sm">A</span>
+          <span id="activeUserStatusDot" class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-whatsapp-green ring-2 ring-surface" aria-hidden="true"></span>
         </button>
-        <button id="openSettingsBtn" type="button" aria-label="Open settings" title="Settings, Users &amp; Activity Log" class="w-9 h-9 rounded-full bg-surface border border-border-subtle text-on-surface-variant inline-flex items-center justify-center hover:bg-surface-hover hover:text-on-surface transition-colors duration-state-change">
-          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">settings</span>
-        </button>
+
+        <!-- Google / Gmail-style Profile Popup -->
+        <div id="profileDropdownMenu" role="menu" aria-labelledby="activeUserChip" hidden class="absolute right-0 top-[calc(100%+12px)] z-50 w-[300px] rounded-2xl bg-surface border border-border-subtle shadow-[0_16px_48px_rgba(24,24,36,0.18)] overflow-hidden">
+          <!-- Top Account Card -->
+          <div class="px-xl pt-lg pb-md bg-surface-computed border-b border-divider flex flex-col items-center text-center gap-xs">
+            <span id="profileMenuEmail" class="font-body text-body-sm text-on-surface-variant truncate max-w-full">admin@velvetbox.in</span>
+            <div class="relative w-14 h-14 rounded-full bg-nav-hover text-primary-hover flex items-center justify-center mt-xs ring-2 ring-surface shadow-sm">
+              <span id="profileMenuAvatar" class="w-full h-full rounded-full overflow-hidden inline-flex items-center justify-center font-headline text-headline-md">A</span>
+            </div>
+            <div class="flex flex-col items-center gap-1 mt-xs">
+              <span id="activeUserName" data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Admin</span>
+              <span id="activeUserRole" data-design-text-token="label-sm" class="inline-flex items-center px-md py-0.5 rounded-pill bg-nav-hover text-primary font-label text-label-sm">Admin</span>
+            </div>
+          </div>
+
+          <!-- Menu Actions -->
+          <div class="p-sm flex flex-col gap-1">
+            <!-- Light & Dark Mode Row -->
+            <div class="px-md py-sm rounded-xl flex items-center justify-between gap-sm">
+              <div class="flex items-center gap-sm text-on-surface">
+                <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">contrast</span>
+                <span class="font-label text-label-md">Theme</span>
+              </div>
+              <div class="inline-flex items-center gap-0.5 p-0.5 rounded-full bg-surface-muted border border-border-subtle" role="group" aria-label="Theme mode">
+                <button id="themeLightBtn" type="button" class="inline-flex items-center gap-1 px-sm py-1 rounded-full bg-surface text-on-surface font-label text-label-sm shadow-xs transition-all">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">light_mode</span>
+                  <span>Light</span>
+                </button>
+                <button id="themeDarkBtn" type="button" class="inline-flex items-center gap-1 px-sm py-1 rounded-full text-on-surface-variant font-label text-label-sm hover:text-on-surface transition-all">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">dark_mode</span>
+                  <span>Dark</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="h-px bg-divider my-0.5"></div>
+
+            <!-- Settings -->
+            <button id="openSettingsBtn" type="button" role="menuitem" class="w-full px-md py-sm rounded-xl flex items-center justify-between gap-sm text-on-surface hover:bg-surface-hover transition-colors text-left">
+              <span class="flex items-center gap-sm">
+                <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">settings</span>
+                <span class="font-label text-label-md">Settings</span>
+              </span>
+              <span class="material-symbols-outlined text-[16px] text-on-surface-variant" aria-hidden="true">chevron_right</span>
+            </button>
+
+            <!-- Log out -->
+            <button id="headerSignOutBtn" type="button" role="menuitem" class="w-full px-md py-sm rounded-xl flex items-center gap-sm text-on-surface hover:bg-negative/10 hover:text-negative transition-colors text-left">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+              <span class="font-label text-label-md">Log out</span>
+            </button>
+          </div>
+        </div>
       </div>
     </header>
 
@@ -486,7 +738,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </div>
       </div>
 
-      <!-- Search, Bulk Selection & Pill Filter Row -->
+      <!-- Search, Bulk Selection & Filter Dropdowns Row -->
       <section aria-label="Filter orders" class="flex flex-wrap items-center justify-between gap-md">
         <div class="flex flex-wrap items-center gap-sm flex-1 min-w-[280px]">
           <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="relative flex items-center flex-1 min-w-[220px] max-w-[360px]">
@@ -501,22 +753,21 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </div>
 
         <div class="flex flex-wrap items-center gap-sm">
-          <div role="group" aria-label="Filter by status" class="flex flex-wrap items-center gap-xs">
-            <button type="button" data-status-tab="all" class="status-tab px-lg py-sm rounded-full bg-on-surface text-surface font-label text-label-md shadow-[0_2px_10px_rgba(30,20,60,0.08)] transition-colors duration-state-change">All (5)</button>
-            <button type="button" data-status-tab="Pending" class="status-tab px-lg py-sm rounded-full bg-surface text-on-surface-variant border border-border-subtle/80 font-label text-label-md hover:bg-surface-hover transition-colors duration-state-change">Pending (1)</button>
-            <button type="button" data-status-tab="Ordered" class="status-tab px-lg py-sm rounded-full bg-surface text-on-surface-variant border border-border-subtle/80 font-label text-label-md hover:bg-surface-hover transition-colors duration-state-change">Ordered (2)</button>
-            <button type="button" data-status-tab="Partial Delivered" class="status-tab px-lg py-sm rounded-full bg-surface text-on-surface-variant border border-border-subtle/80 font-label text-label-md hover:bg-surface-hover transition-colors duration-state-change">Partial (1)</button>
-            <button type="button" data-status-tab="Full Delivered" class="status-tab px-lg py-sm rounded-full bg-surface text-on-surface-variant border border-border-subtle/80 font-label text-label-md hover:bg-surface-hover transition-colors duration-state-change">Delivered (1)</button>
-          </div>
+          <label class="flex items-center">
+            <span class="sr-only font-label text-label-md" data-design-text-token="label-md">Filter by status</span>
+            <select id="statusFilter" aria-label="Filter by status" class="h-10 rounded-full border border-border-subtle/80 bg-surface px-lg pr-4xl font-label text-label-md text-on-surface shadow-[0_2px_10px_rgba(30,20,60,0.04)] focus:border-primary focus:ring-2 focus:ring-primary/20">
+              <option value="all">Filter (0)</option>
+              <option value="Pending">Pending (0)</option>
+              <option value="Ordered">Ordered (0)</option>
+              <option value="Partial Delivered">Partial (0)</option>
+              <option value="Full Delivered">Delivered (0)</option>
+            </select>
+          </label>
 
           <label class="flex items-center">
             <span class="sr-only font-label text-label-md" data-design-text-token="label-md">Filter by manufacturer</span>
             <select id="manufacturerFilter" class="h-10 rounded-full border border-border-subtle/80 bg-surface px-lg pr-4xl font-label text-label-md text-on-surface shadow-[0_2px_10px_rgba(30,20,60,0.04)] focus:border-primary focus:ring-2 focus:ring-primary/20">
               <option value="all">All manufacturers</option>
-              <option value="Jaipur Silver Works">Jaipur Silver Works</option>
-              <option value="Zaveri Craft Studio">Zaveri Craft Studio</option>
-              <option value="Kothari Silversmiths">Kothari Silversmiths</option>
-              <option value="Mehta Artisan Guild">Mehta Artisan Guild</option>
             </select>
           </label>
         </div>
@@ -524,223 +775,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
       <!-- Outer White Card with Nested Rounded Inner Row Cards -->
       <section aria-label="Order manifest list" class="bg-surface rounded-lg p-xl shadow-[0_4px_20px_rgba(30,20,60,0.06)]">
-        <div id="ordersList" class="flex flex-col gap-md">
-          <!-- Row 1: Pola Bangle -->
-          <div class="order-row rounded-md bg-surface border border-divider/80 shadow-[0_2px_12px_rgba(30,20,60,0.04)] px-xl py-lg flex flex-wrap lg:flex-nowrap items-center justify-between gap-lg hover:bg-surface-hover transition-colors duration-state-change" data-sku="SH5255O" data-product="Pola Bangle" data-status="Full Delivered" data-manufacturer="Jaipur Silver Works" data-sizes="30, 32, 34" data-color="Silver" data-total-pcs="355" data-total-weight="1242.5" data-delivered-pcs="355" data-delivered-weight="1246.7">
-            <div class="flex items-center gap-md min-w-0 w-full lg:w-auto lg:flex-1">
-              <label class="order-select-wrap hidden inline-flex items-center justify-center shrink-0 cursor-pointer" title="Select order">
-                <input type="checkbox" class="order-select-checkbox w-4 h-4 rounded-sm border-border-subtle text-primary focus:ring-primary/30 cursor-pointer" aria-label="Select order">
-              </label>
-              <img src="https://lh3.googleusercontent.com/aida/ALJJyrA2YZK9vM5eDPFfUnQrcQKwx-AsRvY2EYfMRZ9_tBeC_6dDLBA_af_r7G8pkcuD8sjd9usQRKl11VZ5HdxBTTh1KB358JUYvri1tphytUS2L9lsaL3j325Y29EU3DfIFW_SD9TGfUwCvV6aWOME8904SzY79CZEkraDUpLIhoaJ_2sfO9S5iAVAarr_rO4pb280z-eV1K3XusPzIFZOZ7276cp329m6nGPx-b-ZlYx_nGfVZdaR3aInTCDadQ" alt="925 sterling silver Pola Bangle" class="w-16 h-16 rounded-md object-cover bg-thumb-placeholder shrink-0" data-stitch-original-src="9e671dd4964e5332===../../images/silver_pola_bangle.jpg">
-              <div class="flex flex-col gap-xs min-w-0">
-                <div class="flex flex-wrap items-center gap-sm">
-                  <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface tabular-nums">SH5255O</span>
-                  <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Pola Bangle</span>
-                  <span data-component-id="badge-delivered" data-component-type="badge" data-component-variant="success" role="status" class="order-status-badge inline-flex items-center px-md py-xs rounded-pill bg-status-delivered-bg text-status-delivered-text whitespace-nowrap">
-                    <span data-design-text-token="label-sm" class="font-label text-label-sm">Full Delivered</span>
-                  </span>
-                </div>
-                <div class="flex flex-wrap items-center gap-sm font-body text-body-sm text-on-surface-variant tabular-nums">
-                  <span>Sizes 30, 32, 34 · Silver · 355 pcs</span>
-                  <span>·</span>
-                  <span>3.5 g / pc · Total 1,242.5 g</span>
-                  <span>·</span>
-                  <span class="text-positive font-medium">+4.2 g</span>
-                  <span>·</span>
-                  <span>01 Dec 2026</span>
-                  <span>·</span>
-                  <span>Jaipur Silver Works</span>
-                </div>
-              </div>
-            </div>
-            <div class="flex items-center justify-end gap-sm shrink-0">
-              <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" class="status-update-btn inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-muted text-on-surface-variant hover:bg-nav-hover hover:text-primary transition-colors duration-state-change" aria-label="Update delivery &amp; status for SH5255O" title="Update delivery &amp; status">
-                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">fact_check</span>
-              </button>
-              <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" class="edit-order-btn inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-muted text-on-surface-variant hover:bg-nav-hover hover:text-primary transition-colors duration-state-change" aria-label="Edit SH5255O">
-                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span>
-              </button>
-              <button data-component-id="button-icon-delete" data-component-type="button" data-component-variant="icon" type="button" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-muted text-on-surface-variant hover:bg-negative/10 hover:text-negative transition-colors duration-state-change" aria-label="Delete SH5255O">
-                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
-              </button>
-              <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" class="order-history-btn inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-muted text-on-surface-variant hover:bg-nav-hover hover:text-primary transition-colors duration-state-change" aria-label="Order history &amp; bills" title="Order history &amp; bills">
-                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">history</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Row 2: Cuban Link Bracelet -->
-          <div class="order-row rounded-md bg-surface border border-divider/80 shadow-[0_2px_12px_rgba(30,20,60,0.04)] px-xl py-lg flex flex-wrap lg:flex-nowrap items-center justify-between gap-lg hover:bg-surface-hover transition-colors duration-state-change" data-sku="CB8841S" data-product="Cuban Link Bracelet" data-status="Ordered" data-manufacturer="Zaveri Craft Studio" data-sizes="7.5 in, 8 in, 8.5 in" data-color="Rhodium" data-total-pcs="120" data-total-weight="1440.0" data-delivered-pcs="0" data-delivered-weight="0">
-            <div class="flex items-center gap-md min-w-0 w-full lg:w-auto lg:flex-1">
-              <label class="order-select-wrap hidden inline-flex items-center justify-center shrink-0 cursor-pointer" title="Select order">
-                <input type="checkbox" class="order-select-checkbox w-4 h-4 rounded-sm border-border-subtle text-primary focus:ring-primary/30 cursor-pointer" aria-label="Select order">
-              </label>
-              <img src="https://lh3.googleusercontent.com/aida/ALJJyrByekpO5RP10UXdBkpvuX3sGboWfxmtinW3uwa0cM1RXLD1cSasC6bAiOhEbpjXSu5HRGZJY5FGN7peBXXttqINwS5_VcL6GWpRfhqu5vDZ5idfbj8RIy6jh4rl8dmxvEfaEp4Vl25wCYWaIyQkFv8phNwWT5K-H71ShT5jJ5KXY41ZqPlsaxck-gUI6j_CIO96u1KFK9NGhKHoiRXF0hBWZ_YYl4LlHMo2cClb7uEvgckp2ddayMZwZEEQUYGs1t0" alt="925 sterling silver Cuban Link Bracelet" class="w-16 h-16 rounded-md object-cover bg-thumb-placeholder shrink-0" data-stitch-original-src="6180ba4cad98c6ce===../../images/silver_chain_bracelet.jpg">
-              <div class="flex flex-col gap-xs min-w-0">
-                <div class="flex flex-wrap items-center gap-sm">
-                  <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface tabular-nums">CB8841S</span>
-                  <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Cuban Link Bracelet</span>
-                  <span data-component-id="badge-ordered" data-component-type="badge" data-component-variant="status" role="status" class="order-status-badge inline-flex items-center px-md py-xs rounded-pill bg-status-ordered-bg text-status-ordered-text whitespace-nowrap">
-                    <span data-design-text-token="label-sm" class="font-label text-label-sm">Ordered</span>
-                  </span>
-                </div>
-                <div class="flex flex-wrap items-center gap-sm font-body text-body-sm text-on-surface-variant tabular-nums">
-                  <span>Sizes 7.5, 8, 8.5 in · Rhodium · 120 pcs</span>
-                  <span>·</span>
-                  <span>12.0 g / pc · Total 1,440.0 g</span>
-                  <span>·</span>
-                  <span>14 Dec 2026</span>
-                  <span>·</span>
-                  <span>Zaveri Craft Studio</span>
-                </div>
-              </div>
-            </div>
-            <div class="flex items-center justify-end gap-sm shrink-0">
-              <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" class="status-update-btn inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-muted text-on-surface-variant hover:bg-nav-hover hover:text-primary transition-colors duration-state-change" aria-label="Update delivery &amp; status for CB8841S" title="Update delivery &amp; status">
-                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">fact_check</span>
-              </button>
-              <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" class="edit-order-btn inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-muted text-on-surface-variant hover:bg-nav-hover hover:text-primary transition-colors duration-state-change" aria-label="Edit CB8841S">
-                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span>
-              </button>
-              <button data-component-id="button-icon-delete" data-component-type="button" data-component-variant="icon" type="button" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-muted text-on-surface-variant hover:bg-negative/10 hover:text-negative transition-colors duration-state-change" aria-label="Delete CB8841S">
-                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
-              </button>
-              <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" class="order-history-btn inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-muted text-on-surface-variant hover:bg-nav-hover hover:text-primary transition-colors duration-state-change" aria-label="Order history &amp; bills" title="Order history &amp; bills">
-                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">history</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Row 3: Oval Signet Ring -->
-          <div class="order-row rounded-md bg-surface border border-divider/80 shadow-[0_2px_12px_rgba(30,20,60,0.04)] px-xl py-lg flex flex-wrap lg:flex-nowrap items-center justify-between gap-lg hover:bg-surface-hover transition-colors duration-state-change" data-sku="RG1092V" data-product="Oval Signet Ring" data-status="Partial Delivered" data-manufacturer="Kothari Silversmiths" data-sizes="8, 9, 10" data-color="Oxidised" data-total-pcs="180" data-total-weight="864.0" data-delivered-pcs="120" data-delivered-weight="574.2">
-            <div class="flex items-center gap-md min-w-0 w-full lg:w-auto lg:flex-1">
-              <label class="order-select-wrap hidden inline-flex items-center justify-center shrink-0 cursor-pointer" title="Select order">
-                <input type="checkbox" class="order-select-checkbox w-4 h-4 rounded-sm border-border-subtle text-primary focus:ring-primary/30 cursor-pointer" aria-label="Select order">
-              </label>
-              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDgbtnAUbLbw48KkCAnyh5Yfc_9V2xngz9OsS2feFy0JcxIR0E165_Tps_-BEyBi9xa1r2YH2_OPxwYw2wSOgPL1h7166dvcesZHgsyZek1wyUIMcwgXdo3YlLXsNF4h2iFDrVRlaLGvMQ64jbEYLcl96dIq2ciOi3xZg_-K9jM12OWesdglO05jJCcNyjt0nkrHbGeNajSJu1WCdBc0PQjgxCa6v4gHHXIwlr-p6P3XhgH5-toWm4Jph3x8fM" alt="925 sterling silver Oval Signet Ring" class="w-16 h-16 rounded-md object-cover bg-thumb-placeholder shrink-0" data-stitch-original-src="77599b430a9a4b6d===../../images/silver_signet_ring.jpg">
-              <div class="flex flex-col gap-xs min-w-0">
-                <div class="flex flex-wrap items-center gap-sm">
-                  <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface tabular-nums">RG1092V</span>
-                  <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Oval Signet Ring</span>
-                  <span data-component-id="badge-partial" data-component-type="badge" data-component-variant="warning" role="status" class="order-status-badge inline-flex items-center px-md py-xs rounded-pill bg-status-partial-bg text-status-partial-text whitespace-nowrap">
-                    <span data-design-text-token="label-sm" class="font-label text-label-sm">Partial Delivered</span>
-                  </span>
-                </div>
-                <div class="flex flex-wrap items-center gap-sm font-body text-body-sm text-on-surface-variant tabular-nums">
-                  <span>Sizes 8, 9, 10 · Oxidised · 180 pcs</span>
-                  <span>·</span>
-                  <span>4.8 g / pc · Total 864.0 g</span>
-                  <span>·</span>
-                  <span class="text-negative font-medium">-1.8 g</span>
-                  <span>·</span>
-                  <span>11 Dec 2026</span>
-                  <span>·</span>
-                  <span>Kothari Silversmiths</span>
-                </div>
-              </div>
-            </div>
-            <div class="flex items-center justify-end gap-sm shrink-0">
-              <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" class="status-update-btn inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-muted text-on-surface-variant hover:bg-nav-hover hover:text-primary transition-colors duration-state-change" aria-label="Update delivery &amp; status for RG1092V" title="Update delivery &amp; status">
-                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">fact_check</span>
-              </button>
-              <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" class="edit-order-btn inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-muted text-on-surface-variant hover:bg-nav-hover hover:text-primary transition-colors duration-state-change" aria-label="Edit RG1092V">
-                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span>
-              </button>
-              <button data-component-id="button-icon-delete" data-component-type="button" data-component-variant="icon" type="button" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-muted text-on-surface-variant hover:bg-negative/10 hover:text-negative transition-colors duration-state-change" aria-label="Delete RG1092V">
-                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
-              </button>
-              <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" class="order-history-btn inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-muted text-on-surface-variant hover:bg-nav-hover hover:text-primary transition-colors duration-state-change" aria-label="Order history &amp; bills" title="Order history &amp; bills">
-                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">history</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Row 4: Sculpted Hoop Earrings -->
-          <div class="order-row rounded-md bg-surface border border-divider/80 shadow-[0_2px_12px_rgba(30,20,60,0.04)] px-xl py-lg flex flex-wrap lg:flex-nowrap items-center justify-between gap-lg hover:bg-surface-hover transition-colors duration-state-change" data-sku="ER4410M" data-product="Sculpted Hoop Earrings" data-status="Pending" data-manufacturer="Mehta Artisan Guild" data-sizes="18 mm, 22 mm" data-color="Rose Gold" data-total-pcs="240" data-total-weight="672.0" data-delivered-pcs="0" data-delivered-weight="0">
-            <div class="flex items-center gap-md min-w-0 w-full lg:w-auto lg:flex-1">
-              <label class="order-select-wrap hidden inline-flex items-center justify-center shrink-0 cursor-pointer" title="Select order">
-                <input type="checkbox" class="order-select-checkbox w-4 h-4 rounded-sm border-border-subtle text-primary focus:ring-primary/30 cursor-pointer" aria-label="Select order">
-              </label>
-              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCLoU2omy-0cVUuOyiJ3PwxL4ecAZkc-claJnWAfuJe7erPsjSoBdHmbcM_ofomIgezYXFMHf9phHHvZaoPfqxICX8XVVWuy8fo7zseBwS46oXMbo72bsdu4bwCaGjnvWZzjbmo6IFgolSyOaQ0sjUiCgnkIZaWONwgKAB8rtU_bcPtNTv3KDuZgFoq8LkqkrcucevzhWbVVaH1GbPLkq1x9l7M8qmUYd4RbSXid8HWQ-sDtyTiZSmK5xAGqdhwCQ" alt="925 sterling silver Sculpted Hoop Earrings" class="w-16 h-16 rounded-md object-cover bg-thumb-placeholder shrink-0" data-stitch-original-src="8de499e5ea7e52ae===../../images/silver_hoop_earrings.jpg">
-              <div class="flex flex-col gap-xs min-w-0">
-                <div class="flex flex-wrap items-center gap-sm">
-                  <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface tabular-nums">ER4410M</span>
-                  <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Sculpted Hoop Earrings</span>
-                  <span data-component-id="badge-pending" data-component-type="badge" data-component-variant="status" role="status" class="order-status-badge inline-flex items-center px-md py-xs rounded-pill bg-status-pending-bg text-status-pending-text whitespace-nowrap">
-                    <span data-design-text-token="label-sm" class="font-label text-label-sm">Pending</span>
-                  </span>
-                </div>
-                <div class="flex flex-wrap items-center gap-sm font-body text-body-sm text-on-surface-variant tabular-nums">
-                  <span>Sizes 18, 22 mm · Rose Gold · 240 pcs</span>
-                  <span>·</span>
-                  <span>2.8 g / pc · Total 672.0 g</span>
-                  <span>·</span>
-                  <span>17 Dec 2026</span>
-                  <span>·</span>
-                  <span>Mehta Artisan Guild</span>
-                </div>
-              </div>
-            </div>
-            <div class="flex items-center justify-end gap-sm shrink-0">
-              <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" class="status-update-btn inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-muted text-on-surface-variant hover:bg-nav-hover hover:text-primary transition-colors duration-state-change" aria-label="Update delivery &amp; status for ER4410M" title="Update delivery &amp; status">
-                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">fact_check</span>
-              </button>
-              <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" class="edit-order-btn inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-muted text-on-surface-variant hover:bg-nav-hover hover:text-primary transition-colors duration-state-change" aria-label="Edit ER4410M">
-                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span>
-              </button>
-              <button data-component-id="button-icon-delete" data-component-type="button" data-component-variant="icon" type="button" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-muted text-on-surface-variant hover:bg-negative/10 hover:text-negative transition-colors duration-state-change" aria-label="Delete ER4410M">
-                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
-              </button>
-              <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" class="order-history-btn inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-muted text-on-surface-variant hover:bg-nav-hover hover:text-primary transition-colors duration-state-change" aria-label="Order history &amp; bills" title="Order history &amp; bills">
-                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">history</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Row 5: Herringbone Snake Chain (Cream Placeholder Thumbnail) -->
-          <div class="order-row rounded-md bg-surface border border-divider/80 shadow-[0_2px_12px_rgba(30,20,60,0.04)] px-xl py-lg flex flex-wrap lg:flex-nowrap items-center justify-between gap-lg hover:bg-surface-hover transition-colors duration-state-change" data-sku="NK2075R" data-product="Herringbone Snake Chain" data-status="Ordered" data-manufacturer="Jaipur Silver Works" data-sizes="16 in, 18 in, 20 in" data-color="Gold Plated" data-total-pcs="90" data-total-weight="1350.0" data-delivered-pcs="0" data-delivered-weight="0">
-            <div class="flex items-center gap-md min-w-0 w-full lg:w-auto lg:flex-1">
-              <label class="order-select-wrap hidden inline-flex items-center justify-center shrink-0 cursor-pointer" title="Select order">
-                <input type="checkbox" class="order-select-checkbox w-4 h-4 rounded-sm border-border-subtle text-primary focus:ring-primary/30 cursor-pointer" aria-label="Select order">
-              </label>
-              <div class="w-16 h-16 rounded-md bg-thumb-placeholder text-on-surface-variant inline-flex items-center justify-center shrink-0" aria-hidden="true">
-                <span class="material-symbols-outlined text-[22px]">diamond</span>
-              </div>
-              <div class="flex flex-col gap-xs min-w-0">
-                <div class="flex flex-wrap items-center gap-sm">
-                  <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface tabular-nums">NK2075R</span>
-                  <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Herringbone Snake Chain</span>
-                  <span data-component-id="badge-ordered" data-component-type="badge" data-component-variant="status" role="status" class="order-status-badge inline-flex items-center px-md py-xs rounded-pill bg-status-ordered-bg text-status-ordered-text whitespace-nowrap">
-                    <span data-design-text-token="label-sm" class="font-label text-label-sm">Ordered</span>
-                  </span>
-                </div>
-                <div class="flex flex-wrap items-center gap-sm font-body text-body-sm text-on-surface-variant tabular-nums">
-                  <span>Sizes 16, 18, 20 in · Gold Plated · 90 pcs</span>
-                  <span>·</span>
-                  <span>15.0 g / pc · Total 1,350.0 g</span>
-                  <span>·</span>
-                  <span>15 Dec 2026</span>
-                  <span>·</span>
-                  <span>Jaipur Silver Works</span>
-                </div>
-              </div>
-            </div>
-            <div class="flex items-center justify-end gap-sm shrink-0">
-              <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" class="status-update-btn inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-muted text-on-surface-variant hover:bg-nav-hover hover:text-primary transition-colors duration-state-change" aria-label="Update delivery &amp; status for NK2075R" title="Update delivery &amp; status">
-                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">fact_check</span>
-              </button>
-              <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" class="edit-order-btn inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-muted text-on-surface-variant hover:bg-nav-hover hover:text-primary transition-colors duration-state-change" aria-label="Edit NK2075R">
-                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span>
-              </button>
-              <button data-component-id="button-icon-delete" data-component-type="button" data-component-variant="icon" type="button" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-muted text-on-surface-variant hover:bg-negative/10 hover:text-negative transition-colors duration-state-change" aria-label="Delete NK2075R">
-                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
-              </button>
-              <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" class="order-history-btn inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-muted text-on-surface-variant hover:bg-nav-hover hover:text-primary transition-colors duration-state-change" aria-label="Order history &amp; bills" title="Order history &amp; bills">
-                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">history</span>
-              </button>
-            </div>
-          </div>
-        </div>
+        <div id="ordersList" class="flex flex-col gap-md"></div>
 
         <!-- Filtered Empty State (hidden by default) -->
         <div id="emptyOrdersState" hidden class="p-4xl flex flex-col items-center text-center gap-md">
@@ -766,10 +801,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">The Velvet Box · Reorder pipeline at a glance</p>
             <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Dashboard</h2>
           </div>
-          <button type="button" data-dash-action="orders" class="inline-flex items-center justify-center gap-sm bg-surface text-on-surface border border-border-subtle/80 px-lg py-sm rounded-full shadow-[0_2px_10px_rgba(30,20,60,0.04)] transition-shadow duration-state-change ease-state-change hover:shadow-sm hover:bg-surface-hover">
-            <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">receipt_long</span>
-            <span data-design-text-token="label-lg" class="font-label text-label-lg">Back to Orders</span>
-          </button>
         </div>
 
         <!-- 4-Card Stat Grid -->
@@ -781,9 +812,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <span class="material-symbols-outlined text-[16px]">schedule</span>
               </span>
             </div>
-            <div id="inlineDashPendingCount" data-design-text-token="display-metric" class="font-display text-display-metric text-on-surface tabular-nums">1</div>
+            <div id="inlineDashPendingCount" data-design-text-token="display-metric" class="font-display text-display-metric text-on-surface tabular-nums">0</div>
             <div class="flex items-center gap-xs text-status-pending-text">
-              <span id="inlineDashPendingSub" data-design-text-token="label-md" class="font-label text-label-md tabular-nums">240 pcs awaiting WhatsApp</span>
+              <span id="inlineDashPendingSub" data-design-text-token="label-md" class="font-label text-label-md tabular-nums">0 pcs awaiting WhatsApp</span>
             </div>
           </button>
 
@@ -794,9 +825,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <span class="material-symbols-outlined text-[16px]">local_shipping</span>
               </span>
             </div>
-            <div id="inlineDashOrderedCount" data-design-text-token="display-metric" class="font-display text-display-metric text-on-surface tabular-nums">2</div>
+            <div id="inlineDashOrderedCount" data-design-text-token="display-metric" class="font-display text-display-metric text-on-surface tabular-nums">0</div>
             <div class="flex items-center gap-xs text-status-ordered-text">
-              <span id="inlineDashOrderedSub" data-design-text-token="label-md" class="font-label text-label-md tabular-nums">210 pcs · 2,790.0 g</span>
+              <span id="inlineDashOrderedSub" data-design-text-token="label-md" class="font-label text-label-md tabular-nums">0 pcs · 0.0 g</span>
             </div>
           </button>
 
@@ -807,9 +838,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <span class="material-symbols-outlined text-[16px]">pie_chart</span>
               </span>
             </div>
-            <div id="inlineDashPartialCount" data-design-text-token="display-metric" class="font-display text-display-metric text-on-surface tabular-nums">1</div>
+            <div id="inlineDashPartialCount" data-design-text-token="display-metric" class="font-display text-display-metric text-on-surface tabular-nums">0</div>
             <div class="flex items-center gap-xs text-status-partial-text">
-              <span id="inlineDashPartialSub" data-design-text-token="label-md" class="font-label text-label-md tabular-nums">120 / 180 pcs delivered</span>
+              <span id="inlineDashPartialSub" data-design-text-token="label-md" class="font-label text-label-md tabular-nums">0 / 0 pcs delivered</span>
             </div>
           </button>
 
@@ -820,9 +851,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <span class="material-symbols-outlined text-[16px]">scale</span>
               </span>
             </div>
-            <div id="inlineDashTotalWeight" data-design-text-token="display-metric" class="font-display text-display-metric text-on-surface tabular-nums">5,568.5 g</div>
+            <div id="inlineDashTotalWeight" data-design-text-token="display-metric" class="font-display text-display-metric text-on-surface tabular-nums">0.0 g</div>
             <div class="flex items-center gap-xs text-on-surface-variant">
-              <span id="inlineDashTotalWeightSub" data-design-text-token="label-md" class="font-label text-label-md tabular-nums">4,326.0 g open · 985 pcs</span>
+              <span id="inlineDashTotalWeightSub" data-design-text-token="label-md" class="font-label text-label-md tabular-nums">0.0 g open · 0 pcs</span>
             </div>
           </button>
         </section>
@@ -841,6 +872,23 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <span class="material-symbols-outlined text-[16px] text-whatsapp-green" aria-hidden="true">chat</span>
             <span data-design-text-token="label-lg" class="font-label text-label-lg">WhatsApp queue</span>
           </button>
+        </section>
+
+        <!-- Deadline & Expiry Alerts -->
+        <section id="inlineDashAlertsSection" aria-label="Deadline and expiry alerts" class="bg-surface rounded-lg p-2xl shadow-[0_4px_20px_rgba(30,20,60,0.06)] flex flex-col gap-md">
+          <div class="flex flex-wrap items-center justify-between gap-md">
+            <div class="flex items-center gap-sm">
+              <span class="w-8 h-8 rounded-full bg-negative/10 text-negative inline-flex items-center justify-center shrink-0" aria-hidden="true">
+                <span class="material-symbols-outlined text-[18px]">notification_important</span>
+              </span>
+              <div class="flex flex-col">
+                <h3 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Deadline &amp; expiry alerts</h3>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">2-day alert for standard orders · 8-hour alert for orders due within 2 days</span>
+              </div>
+            </div>
+            <span id="inlineDashAlertCountBadge" data-design-text-token="label-sm" class="inline-flex items-center px-md py-xs rounded-pill bg-surface-muted text-on-surface-variant font-label text-label-sm tabular-nums">0 alerts</span>
+          </div>
+          <div id="inlineDashAlertsList" class="flex flex-col gap-sm"></div>
         </section>
 
         <!-- 2-Column Bottom Cards -->
@@ -932,6 +980,72 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     </form>
   </dialog>
 
+  <!-- Manufacturer Record History & Trust / Time Management Score Modal -->
+  <dialog id="mfrHistoryDialog" data-component-id="modal-standard" data-component-type="modal" data-component-variant="standard" aria-labelledby="mfrHistoryDialogTitle" class="bg-surface rounded-lg p-3xl max-w-[640px] w-full shadow-[0_12px_40px_rgba(29,22,38,0.18)] backdrop:bg-on-surface/45">
+    <header class="flex items-start justify-between gap-md mb-lg">
+      <div class="flex flex-col gap-xs">
+        <h2 id="mfrHistoryDialogTitle" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Manufacturer Record &amp; Score</h2>
+        <p id="mfrHistorySubtitle" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant"></p>
+      </div>
+      <button id="closeMfrHistoryDialogBtn" type="button" aria-label="Close dialog" class="w-8 h-8 rounded-full bg-surface-muted text-on-surface-variant inline-flex items-center justify-center hover:bg-nav-hover hover:text-primary shrink-0">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+      </button>
+    </header>
+    <div id="mfrHistoryScoreSummary" class="grid grid-cols-2 sm:grid-cols-4 gap-sm mb-lg"></div>
+    <div class="flex flex-col gap-xs">
+      <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Order &amp; Deadline History</span>
+      <div id="mfrHistoryOrderList" class="flex flex-col gap-sm max-h-[340px] overflow-y-auto pr-1"></div>
+    </div>
+  </dialog>
+
+  <!-- Product Image Lightbox / Scrollable Multi-Image Gallery -->
+  <dialog id="productImageLightboxDialog" data-component-id="modal-standard" data-component-type="modal" data-component-variant="standard" aria-labelledby="lightboxTitle" class="bg-surface rounded-xl p-0 max-w-[880px] w-[calc(100%-32px)] overflow-hidden shadow-[0_24px_64px_rgba(24,24,36,0.28)] backdrop:bg-on-surface/65 backdrop:backdrop-blur-xs border border-border-subtle">
+    <header class="flex items-center justify-between gap-md px-2xl py-lg border-b border-divider bg-surface">
+      <div class="flex flex-col gap-0.5 min-w-0">
+        <div class="flex items-center gap-sm min-w-0">
+          <h2 id="lightboxTitle" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface truncate">Product preview</h2>
+          <span id="lightboxCounterBadge" data-design-text-token="label-sm" class="inline-flex items-center px-md py-xs rounded-pill bg-surface-muted text-on-surface-variant font-label text-label-sm tabular-nums shrink-0">1 / 1</span>
+        </div>
+        <p id="lightboxMeta" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant truncate">Double-click any order photo to inspect</p>
+      </div>
+      <div class="flex items-center gap-sm shrink-0">
+        <div class="hidden sm:inline-flex items-center gap-1 rounded-pill bg-surface-muted border border-border-subtle px-xs py-xs" role="group" aria-label="Image zoom controls">
+          <button id="lightboxZoomOutBtn" type="button" aria-label="Zoom out" class="w-7 h-7 rounded-full inline-flex items-center justify-center text-on-surface-variant hover:bg-surface hover:text-on-surface transition-colors">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">remove</span>
+          </button>
+          <button id="lightboxZoomResetBtn" type="button" title="Reset zoom" class="px-sm h-7 rounded-full font-mono text-label-sm text-on-surface tabular-nums hover:bg-surface transition-colors">100%</button>
+          <button id="lightboxZoomInBtn" type="button" aria-label="Zoom in" class="w-7 h-7 rounded-full inline-flex items-center justify-center text-on-surface-variant hover:bg-surface hover:text-on-surface transition-colors">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
+          </button>
+        </div>
+        <button id="closeLightboxBtn" type="button" aria-label="Close image preview" class="w-9 h-9 rounded-full bg-surface-muted text-on-surface-variant inline-flex items-center justify-center hover:bg-nav-hover hover:text-primary transition-colors shrink-0">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="relative flex items-center bg-surface-computed">
+      <button id="lightboxPrevBtn" type="button" aria-label="Previous image" class="hidden absolute left-4 z-10 w-10 h-10 rounded-full bg-surface/95 border border-border-subtle text-on-surface shadow-md inline-flex items-center justify-center hover:border-primary hover:text-primary transition-all">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">chevron_left</span>
+      </button>
+      <div id="lightboxScrollTrack" class="w-full flex overflow-x-auto snap-x snap-mandatory scroll-smooth"></div>
+      <button id="lightboxNextBtn" type="button" aria-label="Next image" class="hidden absolute right-4 z-10 w-10 h-10 rounded-full bg-surface/95 border border-border-subtle text-on-surface shadow-md inline-flex items-center justify-center hover:border-primary hover:text-primary transition-all">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">chevron_right</span>
+      </button>
+    </div>
+
+    <footer class="flex flex-wrap items-center justify-between gap-md px-2xl py-md border-t border-divider bg-surface">
+      <div id="lightboxThumbsStrip" class="hidden flex items-center gap-sm overflow-x-auto py-xs max-w-full sm:max-w-[540px]"></div>
+      <div id="lightboxSingleHint" class="text-label-sm font-label text-on-surface-variant">Click image to zoom · Esc to close</div>
+      <div class="flex items-center gap-sm ml-auto">
+        <button id="lightboxEditOrderBtn" type="button" class="inline-flex items-center gap-xs px-lg py-sm rounded-pill border border-border-subtle bg-surface text-on-surface font-label text-label-md hover:border-primary hover:text-primary transition-colors">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span>
+          <span>Edit order</span>
+        </button>
+      </div>
+    </footer>
+  </dialog>
+
   <!-- Interactive New / Edit Order Modal -->
   <dialog id="orderDialog" data-component-id="modal-standard" data-component-type="modal" data-component-variant="standard" aria-labelledby="orderDialogTitle" class="bg-surface rounded-lg p-3xl max-w-[560px] w-full shadow-[0_12px_40px_rgba(29,22,38,0.18)] backdrop:bg-on-surface/45">
     <header class="flex items-center justify-between gap-md mb-lg">
@@ -945,7 +1059,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
       </button>
     </header>
-    <form method="dialog" novalidate class="grid grid-cols-1 sm:grid-cols-2 gap-md">
+    <form id="orderDialogForm" novalidate class="grid grid-cols-1 sm:grid-cols-2 gap-md">
       <label class="flex flex-col gap-xs">
         <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">SKU</span>
         <input id="modalSku" type="text" placeholder="e.g. SH5255O" class="h-10 rounded-md border border-border-subtle bg-surface px-md font-body text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20">
@@ -995,44 +1109,49 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </label>
       <label class="flex flex-col gap-xs">
         <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Actual total weight (g)</span>
-        <input type="number" step="any" placeholder="Filled after delivery" class="h-10 rounded-md border border-border-subtle bg-surface px-md font-body text-body-md text-on-surface tabular-nums focus:border-primary focus:ring-2 focus:ring-primary/20">
+        <input id="modalActualWeight" type="number" step="any" placeholder="Filled after delivery" class="h-10 rounded-md border border-border-subtle bg-surface px-md font-body text-body-md text-on-surface tabular-nums focus:border-primary focus:ring-2 focus:ring-primary/20">
       </label>
       <label class="flex flex-col gap-xs">
         <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Order date</span>
-        <input id="modalOrderDate" type="date" value="2026-12-19" class="h-10 rounded-md border border-border-subtle bg-surface px-md font-body text-body-md text-on-surface tabular-nums focus:border-primary focus:ring-2 focus:ring-primary/20">
+        <input id="modalOrderDate" type="date" class="h-10 rounded-md border border-border-subtle bg-surface px-md font-body text-body-md text-on-surface tabular-nums focus:border-primary focus:ring-2 focus:ring-primary/20">
       </label>
       <label class="flex flex-col gap-xs">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Deadline date</span>
+        <input id="modalDeadlineDate" type="date" class="h-10 rounded-md border border-border-subtle bg-surface px-md font-body text-body-md text-on-surface tabular-nums focus:border-primary focus:ring-2 focus:ring-primary/20">
+      </label>
+      <label class="flex flex-col gap-xs sm:col-span-2">
         <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Manufacturer</span>
-        <select id="modalManufacturer" class="h-10 rounded-md border border-border-subtle bg-surface px-md font-body text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20">
-          <option>Jaipur Silver Works</option>
-          <option>Zaveri Craft Studio</option>
-          <option>Kothari Silversmiths</option>
-          <option>Mehta Artisan Guild</option>
-        </select>
+        <select id="modalManufacturer" class="h-10 rounded-md border border-border-subtle bg-surface px-md font-body text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20"></select>
       </label>
       <div class="flex flex-col gap-xs sm:col-span-2">
-        <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Product image</span>
-        <div class="rounded-md border border-dashed border-border-subtle bg-surface-computed px-lg py-sm flex flex-wrap items-center justify-between gap-md">
-          <div class="flex items-center gap-md min-w-0">
-            <div id="modalImagePlaceholder" class="w-11 h-11 rounded-sm bg-thumb-placeholder text-on-surface-variant inline-flex items-center justify-center shrink-0" aria-hidden="true">
-              <span class="material-symbols-outlined text-[20px]">add_photo_alternate</span>
+        <div class="flex items-center justify-between gap-sm">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Product images (max 5 · auto-converted to WebP)</span>
+          <span id="modalImagesCountBadge" data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-0.5 rounded-pill bg-surface-muted text-on-surface-variant tabular-nums">0 / 5</span>
+        </div>
+        <div class="rounded-md border border-dashed border-border-subtle bg-surface-computed px-lg py-md flex flex-col gap-sm">
+          <div class="flex flex-wrap items-center justify-between gap-md">
+            <div class="flex items-center gap-md min-w-0">
+              <div id="modalImagePlaceholder" class="w-11 h-11 rounded-sm bg-thumb-placeholder text-on-surface-variant inline-flex items-center justify-center shrink-0" aria-hidden="true">
+                <span class="material-symbols-outlined text-[20px]">add_photo_alternate</span>
+              </div>
+              <img id="modalImagePreview" src alt="Selected product preview" hidden class="w-11 h-11 rounded-sm object-cover bg-thumb-placeholder border border-border-subtle shrink-0">
+              <div class="flex flex-col gap-xs min-w-0">
+                <span id="modalImageName" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface truncate">Upload up to 5 product photos</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Auto-converted to WebP · 1st image appears on Order Sheet</span>
+              </div>
             </div>
-            <img id="modalImagePreview" src alt="Selected product preview" hidden class="w-11 h-11 rounded-sm object-cover bg-thumb-placeholder border border-border-subtle shrink-0">
-            <div class="flex flex-col gap-xs min-w-0">
-              <span id="modalImageName" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface truncate">Upload product photo</span>
-              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">PNG, JPG or WEBP · Max 5 MB</span>
-            </div>
+            <label id="modalImageUploadLabel" class="inline-flex items-center gap-xs bg-surface text-on-surface border border-border-subtle px-lg py-sm rounded-full shadow-[0_2px_8px_rgba(24,24,36,0.05)] hover:bg-surface-hover cursor-pointer transition-colors duration-state-change shrink-0">
+              <input id="modalImageInput" type="file" accept="image/*" multiple class="sr-only">
+              <span class="material-symbols-outlined text-[16px] text-on-surface-variant" aria-hidden="true">cloud_upload</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Upload images</span>
+            </label>
           </div>
-          <label class="inline-flex items-center gap-xs bg-surface text-on-surface border border-border-subtle px-lg py-sm rounded-full shadow-[0_2px_8px_rgba(24,24,36,0.05)] hover:bg-surface-hover cursor-pointer transition-colors duration-state-change shrink-0">
-            <input id="modalImageInput" type="file" accept="image/*" class="sr-only">
-            <span class="material-symbols-outlined text-[16px] text-on-surface-variant" aria-hidden="true">cloud_upload</span>
-            <span data-design-text-token="label-md" class="font-label text-label-md">Upload image</span>
-          </label>
+          <div id="modalImagesGrid" hidden class="grid grid-cols-5 gap-sm pt-xs border-t border-divider/70"></div>
         </div>
       </div>
       <label class="flex flex-col gap-xs sm:col-span-2">
         <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Notes</span>
-        <textarea rows="2" placeholder="Hallmark instructions, polish finish, or batch remarks..." class="rounded-md border border-border-subtle bg-surface p-md font-body text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20"></textarea>
+        <textarea id="modalNotes" rows="2" placeholder="Hallmark instructions, polish finish, or batch remarks..." class="rounded-md border border-border-subtle bg-surface p-md font-body text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20"></textarea>
       </label>
       <footer class="sm:col-span-2 flex flex-wrap items-center justify-between gap-md mt-xs pt-md border-t border-divider">
         <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Default Ordered · Pending on WhatsApp</span>
@@ -1040,7 +1159,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <button id="cancelOrderDialogBtn" type="button" class="inline-flex items-center justify-center bg-surface text-on-surface border border-border-subtle px-xl py-sm rounded-md hover:bg-surface-hover">
             <span data-design-text-token="label-lg" class="font-label text-label-lg">Cancel</span>
           </button>
-          <button type="submit" class="inline-flex items-center justify-center bg-on-surface text-surface px-xl py-sm rounded-md hover:bg-on-surface/90">
+          <button id="saveOrderBtn" type="submit" class="inline-flex items-center justify-center bg-on-surface text-surface px-xl py-sm rounded-md hover:bg-on-surface/90 cursor-pointer">
             <span data-design-text-token="label-lg" class="font-label text-label-lg">Save order</span>
           </button>
         </div>
@@ -1056,7 +1175,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <h2 id="deliveryDialogTitle" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Delivery &amp; status update</h2>
           <span id="deliveryModalStatusBadge" role="status" class="inline-flex items-center px-md py-xs rounded-pill bg-status-partial-bg text-status-partial-text font-label text-label-sm">Partial Delivered</span>
         </div>
-        <p id="deliveryDialogSubtitle" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums">RG1092V · Oval Signet Ring · Kothari Silversmiths</p>
+        <p id="deliveryDialogSubtitle" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums"></p>
       </div>
       <button id="closeDeliveryDialogBtn" type="button" aria-label="Close delivery dialog" class="w-8 h-8 rounded-full bg-surface-muted text-on-surface-variant inline-flex items-center justify-center hover:bg-nav-hover hover:text-primary shrink-0">
         <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
@@ -1068,23 +1187,23 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <div class="rounded-md border border-border-subtle bg-surface-computed p-md flex flex-col gap-xs">
         <div class="flex items-center justify-between gap-sm">
           <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Pieces delivered</span>
-          <span id="deliveryPcsSummary" data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface tabular-nums">120 / 180 pcs</span>
+          <span id="deliveryPcsSummary" data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface tabular-nums">0 / 0 pcs</span>
         </div>
         <div class="w-full h-2 rounded-full bg-surface-muted overflow-hidden">
-          <div id="deliveryPcsBar" class="h-full rounded-full bg-positive transition-all duration-state-change" style="width: 67%;"></div>
+          <div id="deliveryPcsBar" class="h-full rounded-full bg-positive transition-all duration-state-change" style="width: 0%;"></div>
         </div>
-        <span id="deliveryPcsRemaining" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant tabular-nums">60 pcs remaining</span>
+        <span id="deliveryPcsRemaining" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant tabular-nums">0 pcs remaining</span>
       </div>
 
       <div class="rounded-md border border-border-subtle bg-surface-computed p-md flex flex-col gap-xs">
         <div class="flex items-center justify-between gap-sm">
           <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Weight completed</span>
-          <span id="deliveryWeightSummary" data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface tabular-nums">574.2 / 864.0 g</span>
+          <span id="deliveryWeightSummary" data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface tabular-nums">0.0 / 0.0 g</span>
         </div>
         <div class="w-full h-2 rounded-full bg-surface-muted overflow-hidden">
-          <div id="deliveryWeightBar" class="h-full rounded-full bg-primary transition-all duration-state-change" style="width: 66%;"></div>
+          <div id="deliveryWeightBar" class="h-full rounded-full bg-primary transition-all duration-state-change" style="width: 0%;"></div>
         </div>
-        <span id="deliveryWeightRemaining" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant tabular-nums">289.8 g remaining</span>
+        <span id="deliveryWeightRemaining" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant tabular-nums">0.0 g remaining</span>
       </div>
     </div>
 
@@ -1101,7 +1220,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     <form id="deliveryEntryForm" class="rounded-md border border-border-subtle bg-surface p-md grid grid-cols-1 sm:grid-cols-2 gap-sm mb-lg">
       <label class="flex flex-col gap-xs">
         <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Delivery date</span>
-        <input id="deliveryDateInput" type="date" value="2026-12-21" class="h-10 rounded-md border border-border-subtle bg-surface px-md font-body text-body-md text-on-surface tabular-nums focus:border-primary focus:ring-2 focus:ring-primary/20">
+        <input id="deliveryDateInput" type="date" class="h-10 rounded-md border border-border-subtle bg-surface px-md font-body text-body-md text-on-surface tabular-nums focus:border-primary focus:ring-2 focus:ring-primary/20">
       </label>
       <label class="flex flex-col gap-xs">
         <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Status</span>
@@ -1152,7 +1271,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     <div class="flex flex-col gap-xs mb-lg">
       <div class="flex items-center justify-between">
         <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Date-wise delivery log</span>
-        <span id="deliveryHistoryCount" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant tabular-nums">1 entry</span>
+        <span id="deliveryHistoryCount" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant tabular-nums">0 entries</span>
       </div>
       <div id="deliveryHistoryList" class="flex flex-col gap-xs"></div>
     </div>
@@ -1167,36 +1286,73 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     </footer>
   </dialog>
 
-  <!-- Order History & Bills Modal -->
-  <dialog id="historyDialog" data-component-id="modal-standard" data-component-type="modal" data-component-variant="standard" aria-labelledby="historyDialogTitle" class="bg-surface rounded-lg p-2xl max-w-[580px] w-full shadow-[0_12px_40px_rgba(29,22,38,0.18)] backdrop:bg-on-surface/45">
-    <header class="flex items-start justify-between gap-md mb-lg">
+  <!-- Order Statement & Bills Modal -->
+  <dialog id="historyDialog" data-component-id="modal-standard" data-component-type="modal" data-component-variant="standard" aria-labelledby="historyDialogTitle" class="bg-surface rounded-lg p-2xl max-w-[620px] w-full shadow-[0_12px_40px_rgba(29,22,38,0.18)] backdrop:bg-on-surface/45">
+    <header class="flex items-start justify-between gap-md mb-lg pb-md border-b border-divider">
       <div class="flex flex-col gap-xs">
         <div class="flex flex-wrap items-center gap-sm">
-          <h2 id="historyDialogTitle" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Order history &amp; bills</h2>
+          <span class="w-8 h-8 rounded-full bg-nav-hover text-primary inline-flex items-center justify-center shrink-0" aria-hidden="true">
+            <span class="material-symbols-outlined text-[18px]">receipt_long</span>
+          </span>
+          <h2 id="historyDialogTitle" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Order statement &amp; bills</h2>
           <span id="historyModalStatusBadge" role="status" class="inline-flex items-center px-md py-xs rounded-pill bg-status-delivered-bg text-status-delivered-text font-label text-label-sm">Full Delivered</span>
         </div>
-        <p id="historyDialogSubtitle" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums">SH5255O · Pola Bangle · Jaipur Silver Works</p>
+        <p id="historyDialogSubtitle" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums"></p>
       </div>
-      <button id="closeHistoryDialogBtn" type="button" aria-label="Close history dialog" class="w-8 h-8 rounded-full bg-surface-muted text-on-surface-variant inline-flex items-center justify-center hover:bg-nav-hover hover:text-primary shrink-0">
+      <button id="closeHistoryDialogBtn" type="button" aria-label="Close statement dialog" class="w-8 h-8 rounded-full bg-surface-muted text-on-surface-variant inline-flex items-center justify-center hover:bg-nav-hover hover:text-primary shrink-0 transition-colors duration-state-change">
         <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
       </button>
     </header>
 
-    <div id="historySummaryBar" class="rounded-md border border-border-subtle bg-surface-computed px-md py-sm flex flex-wrap items-center justify-between gap-md mb-lg font-body text-body-sm text-on-surface tabular-nums"></div>
+    <div id="historySummaryBar" class="grid grid-cols-1 sm:grid-cols-3 gap-sm mb-lg tabular-nums"></div>
 
-    <div class="flex flex-col gap-xs mb-lg">
-      <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Date-wise deliveries &amp; downloadable bills</span>
-      <div id="historyTimelineList" class="flex flex-col gap-xs"></div>
+    <div class="flex flex-col gap-sm mb-lg">
+      <div class="flex items-center justify-between gap-sm">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Delivery batches &amp; bills</span>
+      </div>
+      <div id="historyTimelineList" class="flex flex-col gap-sm max-h-[340px] overflow-y-auto pr-1"></div>
     </div>
 
     <footer class="flex items-center justify-end pt-md border-t border-divider">
-      <button id="doneHistoryDialogBtn" type="button" class="inline-flex items-center justify-center bg-on-surface text-surface px-xl py-sm rounded-md hover:bg-on-surface/90">
+      <button id="doneHistoryDialogBtn" type="button" class="inline-flex items-center justify-center bg-on-surface text-surface px-xl py-sm rounded-full hover:bg-on-surface/90 transition-colors duration-state-change">
         <span data-design-text-token="label-lg" class="font-label text-label-lg">Close</span>
       </button>
     </footer>
   </dialog>
 
-  <!-- A4 Landscape Printable Order Sheet Modal -->
+  <!-- Order Edit & Creation History Log Modal -->
+  <dialog id="orderAuditDialog" data-component-id="modal-standard" data-component-type="modal" data-component-variant="standard" aria-labelledby="orderAuditDialogTitle" class="bg-surface rounded-lg p-2xl max-w-[640px] w-full shadow-[0_12px_40px_rgba(29,22,38,0.18)] backdrop:bg-on-surface/45">
+    <header class="flex items-start justify-between gap-md mb-lg pb-md border-b border-divider">
+      <div class="flex flex-col gap-xs">
+        <div class="flex flex-wrap items-center gap-sm">
+          <span class="w-8 h-8 rounded-full bg-nav-hover text-primary inline-flex items-center justify-center shrink-0" aria-hidden="true">
+            <span class="material-symbols-outlined text-[18px]">history</span>
+          </span>
+          <h2 id="orderAuditDialogTitle" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Order history log</h2>
+          <span id="orderAuditStatusBadge" role="status" class="inline-flex items-center px-md py-xs rounded-pill bg-status-ordered-bg text-status-ordered-text font-label text-label-sm">Ordered</span>
+        </div>
+        <p id="orderAuditSubtitle" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums"></p>
+      </div>
+      <button id="closeOrderAuditDialogBtn" type="button" aria-label="Close order history log" class="w-8 h-8 rounded-full bg-surface-muted text-on-surface-variant inline-flex items-center justify-center hover:bg-nav-hover hover:text-primary shrink-0 transition-colors duration-state-change">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+      </button>
+    </header>
+
+    <div id="orderAuditSummaryBar" class="grid grid-cols-1 sm:grid-cols-3 gap-sm mb-lg tabular-nums"></div>
+
+    <div class="flex flex-col gap-sm mb-lg">
+      <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Activity timeline</span>
+      <div id="orderAuditTimelineList" class="flex flex-col gap-sm max-h-[360px] overflow-y-auto pr-1"></div>
+    </div>
+
+    <footer class="flex items-center justify-end pt-md border-t border-divider">
+      <button id="doneOrderAuditDialogBtn" type="button" class="inline-flex items-center justify-center bg-on-surface text-surface px-xl py-sm rounded-full hover:bg-on-surface/90 transition-colors duration-state-change">
+        <span data-design-text-token="label-lg" class="font-label text-label-lg">Close</span>
+      </button>
+    </footer>
+  </dialog>
+
+  <!-- A4 Landscape Printable Order Sheet Modal (Exact Format Preserved) -->
   <dialog id="orderSheetDialog" data-component-id="modal-standard" data-component-type="modal" data-component-variant="standard" aria-labelledby="orderSheetDialogTitle" class="bg-surface rounded-lg p-2xl max-w-[1120px] w-full shadow-[0_12px_40px_rgba(29,22,38,0.18)] backdrop:bg-on-surface/45">
     <header class="flex flex-wrap items-start justify-between gap-md mb-lg">
       <div class="flex flex-col gap-xs">
@@ -1229,7 +1385,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     </footer>
   </dialog>
 
-  <!-- Send to WhatsApp Modal (Exact PDF Sheet + Order Text) -->
+  <!-- Send to WhatsApp Modal (Exact Yellow-Header PNG Sheet + Product WebP Bundle + Direct WhatsApp Web) -->
   <dialog id="whatsappSheetDialog" data-component-id="modal-standard" data-component-type="modal" data-component-variant="standard" aria-labelledby="whatsappSheetDialogTitle" class="bg-surface rounded-lg p-2xl max-w-[1120px] w-full shadow-[0_12px_40px_rgba(29,22,38,0.18)] backdrop:bg-on-surface/45">
     <header class="flex flex-wrap items-start justify-between gap-md mb-lg">
       <div class="flex items-start gap-md">
@@ -1243,7 +1399,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <h2 id="whatsappSheetDialogTitle" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Send to WhatsApp</h2>
             <span id="whatsappSheetCountBadge" class="inline-flex items-center px-md py-xs rounded-pill bg-status-delivered-bg text-whatsapp-green font-label text-label-sm tabular-nums">1 order selected</span>
           </div>
-          <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Sends the exact A4 Landscape PDF Order Sheet along with the order message below</p>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Sends the exact A4 Landscape Order Sheet image along with the order message below</p>
         </div>
       </div>
       <button id="closeWhatsappSheetBtn" type="button" aria-label="Close WhatsApp dispatch" class="w-8 h-8 rounded-full bg-surface-muted text-on-surface-variant inline-flex items-center justify-center hover:bg-nav-hover hover:text-primary shrink-0">
@@ -1255,7 +1411,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <div class="flex flex-col gap-sm">
         <div class="flex flex-wrap items-center justify-between gap-sm">
           <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Select Karigar</span>
-          <span id="selectedKarigarHint" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Choose a karigar to send the PDF sheet &amp; order text</span>
+          <span id="selectedKarigarHint" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Choose a karigar to send the sheet image &amp; order text</span>
         </div>
         <div id="karigarSelectorGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-sm"></div>
       </div>
@@ -1263,6 +1419,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <div class="flex flex-col gap-xs">
         <label for="whatsappSheetMessage" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Order message</label>
         <textarea id="whatsappSheetMessage" rows="5" class="w-full rounded-md border border-border-subtle bg-surface-computed p-md font-body text-body-sm text-on-surface focus:border-whatsapp-green focus:ring-2 focus:ring-whatsapp-green/20"></textarea>
+      </div>
+
+      <div id="whatsappImagesBundleWrap" class="rounded-md border border-border-subtle bg-surface-computed px-lg py-md flex flex-col gap-sm">
+        <div class="flex flex-wrap items-center justify-between gap-sm">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Product WebP Images Bundle</span>
+          <span id="whatsappImagesBundleCount" data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-0.5 rounded-pill bg-status-delivered-bg text-whatsapp-green tabular-nums">0 WebP images</span>
+        </div>
+        <div id="whatsappImagesBundleGrid" class="flex flex-wrap items-center gap-sm"></div>
       </div>
 
       <div class="rounded-md border border-border-subtle bg-surface-computed p-lg overflow-x-auto max-h-[380px] overflow-y-auto">
@@ -1276,8 +1440,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <button id="cancelWhatsappSheetBtn" type="button" class="inline-flex items-center justify-center bg-surface text-on-surface border border-border-subtle px-xl py-sm rounded-md hover:bg-surface-hover">
           <span data-design-text-token="label-lg" class="font-label text-label-lg">Close</span>
         </button>
-        <button id="downloadWhatsappSheetPngBtn" type="button" class="inline-flex items-center justify-center gap-xs bg-surface text-on-surface border border-border-subtle px-xl py-sm rounded-md hover:bg-surface-hover">
-          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">download</span>
+        <button id="downloadWhatsappSheetPngBtn" type="button" class="inline-flex items-center justify-center gap-sm bg-surface text-on-surface border border-border-subtle px-xl py-sm rounded-md hover:bg-surface-hover">
+          <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">download</span>
           <span data-design-text-token="label-lg" class="font-label text-label-lg">Download Image</span>
         </button>
         <button id="confirmWhatsappSheetBtn" type="button" class="inline-flex items-center justify-center gap-sm bg-whatsapp-green text-surface px-xl py-sm rounded-md hover:bg-whatsapp-green/90">
@@ -1290,147 +1454,189 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     </footer>
   </dialog>
 
-  <!-- Settings, Users, Login & Activity Log Modal -->
+  <!-- Settings Hub & Team Access Modal (Preserves Edit, Deactivate, Delete & Password Eye Controls) -->
   <dialog id="settingsDialog" aria-labelledby="settingsDialogTitle" class="w-[min(820px,calc(100vw-2rem))] rounded-lg bg-surface text-on-surface p-2xl shadow-[0_24px_48px_rgba(30,20,60,0.18)] backdrop:bg-on-surface/35 backdrop:backdrop-blur-[2px]">
     <header class="flex items-start justify-between gap-lg pb-md border-b border-divider">
-      <div class="flex flex-col gap-xs">
-        <h2 id="settingsDialogTitle" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Settings &amp; User Access</h2>
-        <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Create employee profiles, sign in with email &amp; password, and track all user activity</p>
+      <div class="flex items-start gap-md min-w-0">
+        <button id="settingsBackToHubBtn" type="button" hidden aria-label="Back to Settings" class="w-9 h-9 rounded-full bg-surface-muted text-on-surface-variant inline-flex items-center justify-center hover:bg-nav-hover hover:text-primary transition-colors shrink-0 mt-0.5">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+        </button>
+        <div class="flex flex-col gap-xs min-w-0">
+          <h2 id="settingsDialogTitle" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Settings</h2>
+          <p id="settingsDialogSubtitle" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Manage workspace preferences, team access, and account controls</p>
+        </div>
       </div>
       <button id="closeSettingsDialogBtn" type="button" aria-label="Close settings" class="w-9 h-9 rounded-full bg-surface-muted text-on-surface-variant inline-flex items-center justify-center hover:bg-surface-hover shrink-0">
         <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
       </button>
     </header>
 
-    <!-- Segmented Tabs -->
-    <div role="tablist" aria-label="Settings sections" class="flex flex-wrap items-center gap-xs py-md border-b border-divider">
-      <button type="button" role="tab" data-settings-tab="users" aria-selected="true" class="settings-tab-btn px-lg py-sm rounded-full bg-on-surface text-surface font-label text-label-md transition-colors duration-state-change">Users &amp; Profiles</button>
-      <button type="button" role="tab" data-settings-tab="login" aria-selected="false" class="settings-tab-btn px-lg py-sm rounded-full bg-surface-muted text-on-surface-variant font-label text-label-md hover:bg-surface-hover transition-colors duration-state-change">Login / Switch User</button>
-      <button type="button" role="tab" data-settings-tab="activity" aria-selected="false" class="settings-tab-btn px-lg py-sm rounded-full bg-surface-muted text-on-surface-variant font-label text-label-md hover:bg-surface-hover transition-colors duration-state-change">Activity Log</button>
+    <!-- Settings Hub Menu -->
+    <div id="settingsHubView" class="pt-lg flex flex-col gap-md">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
+        <button id="openTeamAccessBtn" type="button" class="group text-left rounded-lg border border-border-subtle bg-surface-computed hover:bg-surface hover:border-primary/50 p-xl flex items-start justify-between gap-md transition-all duration-state-change shadow-xs hover:shadow-sm">
+          <div class="flex items-start gap-md min-w-0">
+            <span class="w-11 h-11 rounded-md bg-nav-hover text-primary inline-flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">group</span>
+            </span>
+            <div class="flex flex-col gap-xs min-w-0">
+              <div class="flex items-center gap-sm flex-wrap">
+                <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface group-hover:text-primary transition-colors">Team Access</span>
+                <span id="hubUsersCountBadge" class="inline-flex items-center px-sm py-0.5 rounded-pill bg-surface border border-border-subtle font-label text-label-sm text-on-surface-variant">0 users</span>
+              </div>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Employee profiles, login credentials, switch user, and activity audit log</p>
+            </div>
+          </div>
+          <span class="material-symbols-outlined text-[20px] text-on-surface-variant group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0 mt-1" aria-hidden="true">chevron_right</span>
+        </button>
+
+        <div class="rounded-lg border border-dashed border-border-subtle bg-surface/60 p-xl flex items-start gap-md opacity-75">
+          <span class="w-11 h-11 rounded-md bg-surface-muted text-on-surface-variant inline-flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">tune</span>
+          </span>
+          <div class="flex flex-col gap-xs min-w-0">
+            <div class="flex items-center gap-sm">
+              <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">More Settings</span>
+              <span class="inline-flex items-center px-sm py-0.5 rounded-pill bg-surface-muted font-label text-label-sm text-on-surface-variant">Upcoming</span>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Additional workspace &amp; notification options will be added here</p>
+          </div>
+        </div>
+      </div>
     </div>
 
-    <!-- Tab 1: Users & Profiles -->
-    <div id="settingsPanelUsers" class="pt-lg flex flex-col gap-lg">
-      <form id="createUserForm" novalidate class="rounded-md border border-divider bg-surface-computed p-lg flex flex-col gap-md">
-        <div class="flex items-center justify-between gap-md">
-          <span id="createUserFormTitle" data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Create Employee Profile</span>
-          <span id="createUserFormHint" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Used for software login &amp; audit trail</span>
-        </div>
+    <!-- Team Access / User Access View -->
+    <div id="settingsTeamAccessView" hidden>
+      <!-- Segmented Tabs -->
+      <div role="tablist" aria-label="Team Access sections" class="flex flex-wrap items-center gap-xs py-md border-b border-divider">
+        <button type="button" role="tab" data-settings-tab="users" aria-selected="true" class="settings-tab-btn px-lg py-sm rounded-full bg-on-surface text-surface font-label text-label-md transition-colors duration-state-change">Users &amp; Profiles</button>
+        <button type="button" role="tab" data-settings-tab="login" aria-selected="false" class="settings-tab-btn px-lg py-sm rounded-full bg-surface-muted text-on-surface-variant font-label text-label-md hover:bg-surface-hover transition-colors duration-state-change">Login / Switch User</button>
+        <button type="button" role="tab" data-settings-tab="activity" aria-selected="false" class="settings-tab-btn px-lg py-sm rounded-full bg-surface-muted text-on-surface-variant font-label text-label-md hover:bg-surface-hover transition-colors duration-state-change">Activity Log</button>
+      </div>
 
-        <div class="flex flex-wrap items-center gap-lg">
-          <div class="flex items-center gap-md">
-            <div id="userPhotoPreviewWrap" class="w-14 h-14 rounded-full bg-nav-hover text-primary font-title text-title-sm inline-flex items-center justify-center overflow-hidden border border-border-subtle shrink-0">
-              <img id="userPhotoPreview" src alt="Employee photo preview" class="w-full h-full object-cover" hidden>
-              <span id="userPhotoInitial">E</span>
+      <!-- Tab 1: Users & Profiles -->
+      <div id="settingsPanelUsers" class="pt-lg flex flex-col gap-lg">
+        <form id="createUserForm" novalidate class="rounded-md border border-divider bg-surface-computed p-lg flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-md">
+            <span id="createUserFormTitle" data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Create Employee Profile</span>
+            <span id="createUserFormHint" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Used for software login &amp; audit trail</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-lg">
+            <div class="flex items-center gap-md">
+              <div id="userPhotoPreviewWrap" class="w-14 h-14 rounded-full bg-nav-hover text-primary font-title text-title-sm inline-flex items-center justify-center overflow-hidden border border-border-subtle shrink-0">
+                <img id="userPhotoPreview" src alt="Employee photo preview" class="w-full h-full object-cover" hidden>
+                <span id="userPhotoInitial">E</span>
+              </div>
+              <label class="inline-flex items-center gap-xs px-md py-sm rounded-full bg-surface border border-border-subtle font-label text-label-md text-on-surface cursor-pointer hover:bg-surface-hover transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">photo_camera</span>
+                <span>Upload Photo</span>
+                <input id="userPhotoInput" type="file" accept="image/*" class="sr-only">
+              </label>
             </div>
-            <label class="inline-flex items-center gap-xs px-md py-sm rounded-full bg-surface border border-border-subtle font-label text-label-md text-on-surface cursor-pointer hover:bg-surface-hover transition-colors duration-state-change">
-              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">photo_camera</span>
-              <span>Upload Photo</span>
-              <input id="userPhotoInput" type="file" accept="image/*" class="sr-only">
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-md">
+            <label class="flex flex-col gap-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Employee Name</span>
+              <input id="userNameInput" type="text" required placeholder="e.g. Rahul Verma" class="h-10 rounded-md border border-border-subtle bg-surface px-md font-body text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20">
+            </label>
+            <label class="flex flex-col gap-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Email</span>
+              <input id="userEmailInput" type="email" required placeholder="e.g. rahul@velvetbox.in" class="h-10 rounded-md border border-border-subtle bg-surface px-md font-body text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20">
+            </label>
+            <label class="flex flex-col gap-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Password</span>
+              <div class="relative flex items-center">
+                <input id="userPasswordInput" type="password" required placeholder="Create password" class="w-full h-10 rounded-md border border-border-subtle bg-surface pl-md pr-10 font-body text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20">
+                <button id="userPasswordToggleBtn" type="button" aria-label="Show password" class="absolute right-sm w-7 h-7 rounded-full inline-flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-muted transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+                </button>
+              </div>
+              <span id="userPasswordHint" hidden data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Leave blank to keep current password</span>
             </label>
           </div>
-        </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-md">
-          <label class="flex flex-col gap-xs">
-            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Employee Name</span>
-            <input id="userNameInput" type="text" required placeholder="e.g. Rahul Verma" class="h-10 rounded-md border border-border-subtle bg-surface px-md font-body text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20">
-          </label>
-          <label class="flex flex-col gap-xs">
-            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Email</span>
-            <input id="userEmailInput" type="email" required placeholder="e.g. rahul@velvetbox.in" class="h-10 rounded-md border border-border-subtle bg-surface px-md font-body text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20">
-          </label>
-          <label class="flex flex-col gap-xs">
-            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Password</span>
-            <div class="relative flex items-center">
-              <input id="userPasswordInput" type="password" required placeholder="Create password" class="w-full h-10 rounded-md border border-border-subtle bg-surface pl-md pr-10 font-body text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20">
-              <button id="userPasswordToggleBtn" type="button" aria-label="Show password" class="absolute right-sm w-7 h-7 rounded-full inline-flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-muted transition-colors duration-state-change">
-                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
-              </button>
-            </div>
-            <span id="userPasswordHint" hidden data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Leave blank to keep current password</span>
-          </label>
-        </div>
-
-        <div class="flex items-center justify-end gap-md">
-          <button id="userEditCancelBtn" type="button" hidden class="inline-flex items-center justify-center bg-surface text-on-surface border border-border-subtle px-xl py-sm rounded-full hover:bg-surface-hover transition-colors duration-state-change">
-            <span data-design-text-token="label-lg" class="font-label text-label-lg">Cancel</span>
-          </button>
-          <button id="createUserSubmitBtn" type="submit" class="inline-flex items-center justify-center gap-xs bg-on-surface text-surface px-xl py-sm rounded-full hover:bg-primary-hover transition-colors duration-state-change">
-            <span id="createUserSubmitIcon" class="material-symbols-outlined text-[16px]" aria-hidden="true">person_add</span>
-            <span id="createUserSubmitLabel" data-design-text-token="label-lg" class="font-label text-label-lg">Create User Profile</span>
-          </button>
-        </div>
-      </form>
-
-      <div class="flex flex-col gap-sm">
-        <div class="flex items-center justify-between">
-          <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Registered Employees</span>
-          <span id="usersCountBadge" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">1 user</span>
-        </div>
-        <div id="usersList" class="flex flex-col gap-sm"></div>
-      </div>
-    </div>
-
-    <!-- Tab 2: Login / Switch User -->
-    <div id="settingsPanelLogin" hidden class="pt-lg flex flex-col gap-lg">
-      <div id="currentSessionCard" class="rounded-md border border-divider bg-surface-computed p-lg flex flex-wrap items-center justify-between gap-md">
-        <div class="flex items-center gap-md">
-          <div id="sessionUserAvatar" class="w-12 h-12 rounded-full bg-nav-hover text-primary font-title text-title-sm inline-flex items-center justify-center overflow-hidden shrink-0">A</div>
-          <div class="flex flex-col gap-xs">
-            <div class="flex items-center gap-sm">
-              <span id="sessionUserName" data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Admin</span>
-              <span class="inline-flex items-center px-sm py-0.5 rounded-pill bg-status-delivered-bg text-status-delivered-text font-label text-label-sm">Logged In</span>
-            </div>
-            <span id="sessionUserEmail" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">admin@velvetbox.in</span>
+          <div class="flex items-center justify-end gap-md">
+            <button id="userEditCancelBtn" type="button" hidden class="inline-flex items-center justify-center bg-surface text-on-surface border border-border-subtle px-xl py-sm rounded-full hover:bg-surface-hover transition-colors duration-state-change">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Cancel</span>
+            </button>
+            <button id="createUserSubmitBtn" type="submit" class="inline-flex items-center justify-center gap-xs bg-on-surface text-surface px-xl py-sm rounded-full hover:bg-primary-hover transition-colors duration-state-change">
+              <span id="createUserSubmitIcon" class="material-symbols-outlined text-[16px]" aria-hidden="true">person_add</span>
+              <span id="createUserSubmitLabel" data-design-text-token="label-lg" class="font-label text-label-lg">Create User Profile</span>
+            </button>
           </div>
+        </form>
+
+        <div class="flex flex-col gap-sm">
+          <div class="flex items-center justify-between">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Registered Employees</span>
+            <span id="usersCountBadge" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">0 users</span>
+          </div>
+          <div id="usersList" class="flex flex-col gap-sm"></div>
         </div>
-        <button id="logoutBtn" type="button" class="inline-flex items-center gap-xs px-lg py-sm rounded-full bg-surface border border-border-subtle font-label text-label-md text-on-surface hover:bg-negative/10 hover:text-negative hover:border-negative/30 transition-colors duration-state-change">
-          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">logout</span>
-          <span>Sign Out</span>
-        </button>
       </div>
 
-      <form id="userLoginForm" novalidate class="rounded-md border border-divider bg-surface p-lg flex flex-col gap-md">
-        <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Sign In with Employee Email &amp; Password</span>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
-          <label class="flex flex-col gap-xs">
-            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Email</span>
-            <input id="loginEmailInput" type="email" required placeholder="Enter registered email" class="h-10 rounded-md border border-border-subtle bg-surface px-md font-body text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20">
-          </label>
-          <label class="flex flex-col gap-xs">
-            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Password</span>
-            <div class="relative flex items-center">
-              <input id="loginPasswordInput" type="password" required placeholder="Enter exact password" class="w-full h-10 rounded-md border border-border-subtle bg-surface pl-md pr-10 font-body text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20">
-              <button id="loginPasswordToggleBtn" type="button" aria-label="Show password" class="absolute right-sm w-7 h-7 rounded-full inline-flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-muted transition-colors duration-state-change">
-                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
-              </button>
+      <!-- Tab 2: Login / Switch User -->
+      <div id="settingsPanelLogin" hidden class="pt-lg flex flex-col gap-lg">
+        <div id="currentSessionCard" class="rounded-md border border-divider bg-surface-computed p-lg flex flex-wrap items-center justify-between gap-md">
+          <div class="flex items-center gap-md">
+            <div id="sessionUserAvatar" class="w-12 h-12 rounded-full bg-nav-hover text-primary font-title text-title-sm inline-flex items-center justify-center overflow-hidden shrink-0">A</div>
+            <div class="flex flex-col gap-xs">
+              <div class="flex items-center gap-sm">
+                <span id="sessionUserName" data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Admin</span>
+                <span class="inline-flex items-center px-sm py-0.5 rounded-pill bg-status-delivered-bg text-status-delivered-text font-label text-label-sm">Logged In</span>
+              </div>
+              <span id="sessionUserEmail" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">admin@velvetbox.in</span>
             </div>
-          </label>
-        </div>
-        <p id="loginErrorText" hidden class="font-label text-label-sm text-negative"></p>
-        <div class="flex items-center justify-end gap-md">
-          <button type="submit" class="inline-flex items-center justify-center gap-xs bg-primary text-surface px-xl py-sm rounded-full hover:bg-primary-hover transition-colors duration-state-change">
-            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">login</span>
-            <span data-design-text-token="label-lg" class="font-label text-label-lg">Sign In</span>
+          </div>
+          <button id="logoutBtn" type="button" class="inline-flex items-center gap-xs px-lg py-sm rounded-full bg-surface border border-border-subtle font-label text-label-md text-on-surface hover:bg-negative/10 hover:text-negative hover:border-negative/30 transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">logout</span>
+            <span>Sign Out</span>
           </button>
         </div>
-      </form>
-    </div>
 
-    <!-- Tab 3: Activity Log -->
-    <div id="settingsPanelActivity" hidden class="pt-lg flex flex-col gap-md">
-      <div class="flex flex-wrap items-center justify-between gap-md">
-        <div class="flex items-center gap-sm">
-          <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">User Activity Timeline</span>
-          <span id="activityCountBadge" class="inline-flex items-center px-md py-xs rounded-pill bg-surface-muted text-on-surface-variant font-label text-label-sm">0 events</span>
-        </div>
-        <label class="relative flex items-center min-w-[220px]">
-          <span class="material-symbols-outlined text-[16px] text-on-surface-variant absolute left-md pointer-events-none" aria-hidden="true">search</span>
-          <input id="activitySearchInput" type="search" placeholder="Filter by user or action..." class="w-full h-9 rounded-full border border-border-subtle bg-surface pl-9 pr-md font-body text-body-sm text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20">
-        </label>
+        <form id="userLoginForm" novalidate class="rounded-md border border-divider bg-surface p-lg flex flex-col gap-md">
+          <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Sign In with Employee Email &amp; Password</span>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
+            <label class="flex flex-col gap-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Email</span>
+              <input id="loginEmailInput" type="email" required placeholder="Enter registered email" class="h-10 rounded-md border border-border-subtle bg-surface px-md font-body text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20">
+            </label>
+            <label class="flex flex-col gap-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Password</span>
+              <div class="relative flex items-center">
+                <input id="loginPasswordInput" type="password" required placeholder="Enter exact password" class="w-full h-10 rounded-md border border-border-subtle bg-surface pl-md pr-10 font-body text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20">
+                <button id="loginPasswordToggleBtn" type="button" aria-label="Show password" class="absolute right-sm w-7 h-7 rounded-full inline-flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-muted transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+                </button>
+              </div>
+            </label>
+          </div>
+          <p id="loginErrorText" hidden class="font-label text-label-sm text-negative"></p>
+          <div class="flex items-center justify-end gap-md">
+            <button type="submit" class="inline-flex items-center justify-center gap-xs bg-primary text-surface px-xl py-sm rounded-full hover:bg-primary-hover transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">login</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Sign In</span>
+            </button>
+          </div>
+        </form>
       </div>
-      <div id="activityLogList" class="flex flex-col gap-sm"></div>
+
+      <!-- Tab 3: Activity Log -->
+      <div id="settingsPanelActivity" hidden class="pt-lg flex flex-col gap-md">
+        <div class="flex flex-wrap items-center justify-between gap-md">
+          <div class="flex items-center gap-sm">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">User Activity Timeline</span>
+            <span id="activityCountBadge" class="inline-flex items-center px-md py-xs rounded-pill bg-surface-muted text-on-surface-variant font-label text-label-sm">0 events</span>
+          </div>
+          <label class="relative flex items-center min-w-[220px]">
+            <span class="material-symbols-outlined text-[16px] text-on-surface-variant absolute left-md pointer-events-none" aria-hidden="true">search</span>
+            <input id="activitySearchInput" type="search" placeholder="Filter by user or action..." class="w-full h-9 rounded-full border border-border-subtle bg-surface pl-9 pr-md font-body text-body-sm text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20">
+          </label>
+        </div>
+        <div id="activityLogList" class="flex flex-col gap-sm"></div>
+      </div>
     </div>
   </dialog>
 
@@ -1441,9 +1647,16 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     <span id="whatsappToastText">Successfully downloaded</span>
   </div>
 
+  <!-- Anchored Delete Confirmation Popover -->
+  <div id="deleteConfirmPopover" hidden role="alertdialog" aria-modal="false" aria-labelledby="deleteConfirmTitle" class="fixed z-[120] min-w-[184px] rounded-xl bg-surface border border-border-subtle shadow-[0_12px_32px_rgba(29,22,38,0.14)] px-lg py-md flex flex-col items-center gap-sm text-center">
+    <span id="deleteConfirmTitle" class="font-title text-title-sm text-on-surface whitespace-nowrap">Are you sure?</span>
+    <div class="flex items-center justify-center gap-sm w-full">
+      <button id="deleteConfirmNoBtn" type="button" class="flex-1 px-md py-1.5 rounded-full bg-surface-muted text-on-surface hover:bg-surface-hover font-label text-label-sm transition-colors duration-state-change cursor-pointer">No</button>
+      <button id="deleteConfirmYesBtn" type="button" class="flex-1 px-md py-1.5 rounded-full bg-negative text-surface hover:bg-negative/90 font-label text-label-sm transition-colors duration-state-change cursor-pointer">Yes</button>
+    </div>
+  </div>
+
   <div id="printOrderSheetRoot" aria-hidden="true"></div>
 
   <script src="/app.js"></script>
-
-
 </body></html>

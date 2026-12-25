@@ -6,7 +6,12 @@ import {
   sanitizeUrl,
   verifyCsrfOrigin,
 } from '../../_lib/security.js';
-import { serializeOrder } from './index.js';
+import {
+  ensureOrderSchema,
+  formatAuditTimestamp,
+  normalizeImages,
+  serializeOrder,
+} from './index.js';
 
 const VALID_STATUSES = new Set([
   'Pending',
@@ -38,6 +43,8 @@ export async function onRequestPatch({ request, env, params }) {
   if (!actor) {
     return jsonResponse({ error: 'Unauthorized' }, 401, request, env);
   }
+
+  await ensureOrderSchema(env);
 
   const orderId = typeof params?.id === 'string' ? params.id.trim() : '';
   if (!orderId) {
@@ -100,14 +107,31 @@ export async function onRequestPatch({ request, env, params }) {
     typeof body?.order_date === 'string' && body.order_date.trim()
       ? body.order_date.trim().slice(0, 20)
       : existing.order_date;
-  const imageUrl =
-    body?.image_url !== undefined
-      ? sanitizeUrl(body.image_url)
-      : existing.image_url || '';
+  const existingDeadline =
+    typeof existing.deadline_date === 'string' ? existing.deadline_date.trim() : '';
+  const deadlineDate =
+    body?.deadline_date !== undefined
+      ? String(body.deadline_date || '').trim().slice(0, 20)
+      : existingDeadline;
+
+  const existingImages = normalizeImages(
+    safeParseJsonArray(existing.images_json),
+    existing.image_url || ''
+  );
+  const images =
+    Array.isArray(body?.images)
+      ? normalizeImages(body.images, '')
+      : body?.image_url !== undefined
+        ? normalizeImages([], body.image_url)
+        : existingImages;
+  const imageUrl = images[0] || '';
+
   const notes =
     typeof body?.notes === 'string'
       ? body.notes.trim().slice(0, 500)
       : existing.notes || '';
+
+  const existingDeliveryLogs = safeParseJsonArray(existing.delivery_logs_json);
 
   const variants = Array.isArray(body?.variants)
     ? body.variants
@@ -136,7 +160,7 @@ export async function onRequestPatch({ request, env, params }) {
           bill_url: sanitizeUrl(entry.bill_url || ''),
           note: String(entry.note || '').trim().slice(0, 300),
         }))
-    : safeParseJsonArray(existing.delivery_logs_json);
+    : existingDeliveryLogs;
 
   const uniqueColors = [...new Set(variants.map((v) => v.color).filter(Boolean))];
   const uniqueSizes = [...new Set(variants.map((v) => v.size).filter(Boolean))];
@@ -154,25 +178,117 @@ export async function onRequestPatch({ request, env, params }) {
           0
         )
       : Number(existing.total_weight) || 0;
+  const roundedTotalWeight = Number(totalWeight.toFixed(1));
   const deliveredPcs =
     variants.length > 0
       ? variants.reduce((s, v) => s + v.delivered, 0)
       : Number(existing.delivered_pcs) || 0;
   const deliveredWeight = deliveryLogs.reduce((s, e) => s + e.weight, 0);
+  const roundedDeliveredWeight = Number(deliveredWeight.toFixed(1));
+
   const actualTotalWeight =
-    status === 'Full Delivered' && deliveredWeight > 0
-      ? Number(deliveredWeight.toFixed(1))
-      : existing.actual_total_weight;
-  const updatedAt = new Date().toISOString();
+    body?.actual_total_weight !== undefined && body.actual_total_weight !== null && body.actual_total_weight !== ''
+      ? Math.max(0, Number(body.actual_total_weight) || 0)
+      : status === 'Full Delivered' && roundedDeliveredWeight > 0
+        ? roundedDeliveredWeight
+        : existing.actual_total_weight;
+
+  // Build authoritative server-side field diff for Order History Log
+  const changes = [];
+  const pushDiff = (field, fromVal, toVal) => {
+    const f = fromVal === undefined || fromVal === null || fromVal === '' ? '—' : String(fromVal);
+    const t = toVal === undefined || toVal === null || toVal === '' ? '—' : String(toVal);
+    if (f !== t) changes.push({ field, from: f, to: t });
+  };
+  pushDiff('SKU', existing.sku, sku);
+  pushDiff('Product', existing.product, product);
+  pushDiff('Manufacturer', existing.manufacturer, manufacturer);
+  pushDiff('Order Date', existing.order_date, orderDate);
+  pushDiff('Deadline', existingDeadline, deadlineDate);
+  pushDiff('Colors', existing.color, colorText);
+  pushDiff('Sizes', existing.sizes, sizesText);
+  pushDiff('Metal', existing.metal, metal);
+  const oldWpp = Number(existing.weight_per_pc) || 0;
+  if (Math.abs(oldWpp - wtPerPc) > 0.001) {
+    pushDiff('Weight / pc', `${oldWpp.toFixed(1)} g`, `${wtPerPc.toFixed(1)} g`);
+  }
+  if ((Number(existing.total_pcs) || 0) !== totalPcs) {
+    pushDiff('Total Pcs', `${Number(existing.total_pcs) || 0} pcs`, `${totalPcs} pcs`);
+  }
+  const oldTotWt = Number(existing.total_weight) || 0;
+  if (Math.abs(oldTotWt - roundedTotalWeight) > 0.05) {
+    pushDiff('Total Weight', `${oldTotWt.toFixed(1)} g`, `${roundedTotalWeight.toFixed(1)} g`);
+  }
+  if (existingImages.length !== images.length || existingImages.join('|') !== images.join('|')) {
+    pushDiff(
+      'Images',
+      `${existingImages.length} ${existingImages.length === 1 ? 'image' : 'images'}`,
+      `${images.length} ${images.length === 1 ? 'image' : 'images'}`
+    );
+  }
+  pushDiff('Status', existing.status, status);
+  pushDiff('Notes', existing.notes || '', notes);
+
+  const oldDeliveredPcs = Number(existing.delivered_pcs) || 0;
+  if (oldDeliveredPcs !== deliveredPcs) {
+    pushDiff('Delivered Pcs', `${oldDeliveredPcs} pcs`, `${deliveredPcs} pcs`);
+  }
+  const addedLogs = deliveryLogs.slice(existingDeliveryLogs.length);
+  if (addedLogs.length > 0) {
+    const addedPcs = addedLogs.reduce((s, e) => s + (Number(e.pcs) || 0), 0);
+    const addedWt = addedLogs.reduce((s, e) => s + (Number(e.weight) || 0), 0);
+    const addedBills = addedLogs.map((e) => e.bill).filter(Boolean);
+    if (addedPcs > 0 || addedWt > 0) {
+      pushDiff(
+        'Delivery Batch',
+        `${existingDeliveryLogs.length} ${existingDeliveryLogs.length === 1 ? 'batch' : 'batches'}`,
+        `+${addedPcs} pcs (${addedWt.toFixed(1)} g)`
+      );
+    }
+    if (addedBills.length > 0) {
+      pushDiff('Bill', '—', addedBills.join(', '));
+    }
+  }
+
+  const now = new Date();
+  const updatedAt = now.toISOString();
+  const auditHistory = safeParseJsonArray(existing.audit_history_json);
+  if (changes.length > 0) {
+    const { dateStr, timeStr } = formatAuditTimestamp(now);
+    const onlyStatus = changes.length === 1 && changes[0].field === 'Status';
+    const hasBill = changes.some((c) => c.field === 'Bill');
+    const hasDelivery = changes.some((c) => c.field === 'Delivery Batch' || c.field === 'Delivered Pcs');
+    const entryAction = onlyStatus
+      ? 'Status Updated'
+      : hasBill
+        ? 'Bill Uploaded'
+        : hasDelivery
+          ? 'Delivery Updated'
+          : 'Edited';
+    auditHistory.push({
+      id: `aud-${crypto.randomUUID()}`,
+      action: entryAction,
+      userName: actor.name,
+      userEmail: actor.email,
+      dateStr,
+      timeStr,
+      iso: updatedAt,
+      summary: `${entryAction} by ${actor.name}`,
+      changes,
+    });
+  }
+  const cappedAudit = auditHistory.slice(-100);
 
   await env.DB.prepare(
     `UPDATE orders SET
       sku = ?1, product = ?2, status = ?3, manufacturer = ?4, metal = ?5,
       sizes = ?6, color = ?7, weight_per_pc = ?8, total_pcs = ?9,
       total_weight = ?10, actual_total_weight = ?11, delivered_pcs = ?12,
-      delivered_weight = ?13, order_date = ?14, image_url = ?15, notes = ?16,
-      variants_json = ?17, delivery_logs_json = ?18, updated_at = ?19
-     WHERE id = ?20`
+      delivered_weight = ?13, order_date = ?14, deadline_date = ?15,
+      image_url = ?16, images_json = ?17, notes = ?18,
+      variants_json = ?19, delivery_logs_json = ?20, audit_history_json = ?21,
+      updated_at = ?22
+     WHERE id = ?23`
   )
     .bind(
       sku,
@@ -184,15 +300,18 @@ export async function onRequestPatch({ request, env, params }) {
       colorText,
       wtPerPc,
       totalPcs,
-      Number(totalWeight.toFixed(1)),
+      roundedTotalWeight,
       actualTotalWeight,
       deliveredPcs,
-      Number(deliveredWeight.toFixed(1)),
+      roundedDeliveredWeight,
       orderDate,
+      deadlineDate,
       imageUrl,
+      JSON.stringify(images),
       notes,
       JSON.stringify(variants),
       JSON.stringify(deliveryLogs),
+      JSON.stringify(cappedAudit),
       updatedAt,
       orderId
     )
@@ -200,11 +319,11 @@ export async function onRequestPatch({ request, env, params }) {
 
   const activityAction =
     typeof body?.activityAction === 'string' && body.activityAction.trim()
-      ? body.activityAction.trim()
+      ? body.activityAction.trim().slice(0, 80)
       : 'Modified Order';
   const activityDetails =
     typeof body?.activityDetails === 'string' && body.activityDetails.trim()
-      ? body.activityDetails.trim()
+      ? body.activityDetails.trim().slice(0, 300)
       : `${sku} · ${product} (${totalPcs} pcs)`;
 
   await logServerActivity(env, actor, activityAction, activityDetails);
@@ -230,6 +349,8 @@ export async function onRequestDelete({ request, env, params }) {
   if (!actor) {
     return jsonResponse({ error: 'Unauthorized' }, 401, request, env);
   }
+
+  await ensureOrderSchema(env);
 
   const orderId = typeof params?.id === 'string' ? params.id.trim() : '';
   if (!orderId) {

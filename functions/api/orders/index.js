@@ -24,7 +24,86 @@ function safeParseJsonArray(str) {
   }
 }
 
+const ensuredOrderDbs = new WeakSet();
+
+export async function ensureOrderSchema(env) {
+  const db = env && env.DB;
+  if (!db || ensuredOrderDbs.has(db)) return;
+  const info = await db.prepare('PRAGMA table_info(orders)').all();
+  const cols = new Set((info.results || []).map((c) => c.name));
+  const migrations = [
+    ['deadline_date', "ALTER TABLE orders ADD COLUMN deadline_date TEXT NOT NULL DEFAULT ''"],
+    ['images_json', "ALTER TABLE orders ADD COLUMN images_json TEXT NOT NULL DEFAULT '[]'"],
+    ['audit_history_json', "ALTER TABLE orders ADD COLUMN audit_history_json TEXT NOT NULL DEFAULT '[]'"],
+  ];
+  for (const [colName, sql] of migrations) {
+    if (!cols.has(colName)) {
+      try {
+        await db.prepare(sql).run();
+      } catch {
+        // Ignore if another isolate added the column concurrently
+      }
+    }
+  }
+  ensuredOrderDbs.add(db);
+}
+
+export function addDaysIsoDate(isoDate, days) {
+  const d = isoDate ? new Date(`${isoDate}T00:00:00Z`) : new Date();
+  if (Number.isNaN(d.getTime())) {
+    const fallback = new Date();
+    fallback.setUTCDate(fallback.getUTCDate() + days);
+    return fallback.toISOString().slice(0, 10);
+  }
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+export function formatAuditTimestamp(dateObj = new Date()) {
+  const dateStr = dateObj.toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+  const timeStr = dateObj.toLocaleTimeString('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  });
+  return { dateStr, timeStr };
+}
+
+export function normalizeImages(rawImages, fallbackSingleUrl) {
+  const result = [];
+  const seen = new Set();
+  const pushClean = (val) => {
+    if (result.length >= 5) return;
+    const clean = sanitizeUrl(val || '');
+    if (clean && !seen.has(clean)) {
+      seen.add(clean);
+      result.push(clean);
+    }
+  };
+  if (Array.isArray(rawImages)) {
+    for (const item of rawImages) {
+      pushClean(item);
+      if (result.length >= 5) break;
+    }
+  }
+  if (result.length === 0 && fallbackSingleUrl) {
+    pushClean(fallbackSingleUrl);
+  }
+  return result;
+}
+
 export function serializeOrder(row) {
+  const rawImages = safeParseJsonArray(row.images_json);
+  const images = normalizeImages(rawImages, row.image_url || '');
+  const primaryImage = images[0] || sanitizeUrl(row.image_url || '') || '';
+  const deadlineDate =
+    typeof row.deadline_date === 'string' && row.deadline_date.trim()
+      ? row.deadline_date.trim()
+      : '';
   return {
     id: row.id,
     sku: row.sku,
@@ -44,10 +123,13 @@ export function serializeOrder(row) {
     delivered_pcs: Number(row.delivered_pcs) || 0,
     delivered_weight: Number(row.delivered_weight) || 0,
     order_date: row.order_date,
-    image_url: row.image_url || '',
+    deadline_date: deadlineDate,
+    image_url: primaryImage,
+    images,
     notes: row.notes || '',
     variants: safeParseJsonArray(row.variants_json),
     delivery_logs: safeParseJsonArray(row.delivery_logs_json),
+    audit_history: safeParseJsonArray(row.audit_history_json),
     created_at: row.created_at,
     updated_at: row.updated_at,
   };
@@ -94,6 +176,8 @@ export async function onRequestGet({ request, env }) {
     return jsonResponse({ error: 'Unauthorized' }, 401, request, env);
   }
 
+  await ensureOrderSchema(env);
+
   const url = new URL(request.url);
   const statusParam = (url.searchParams.get('status') || '').trim();
 
@@ -121,6 +205,8 @@ export async function onRequestPost({ request, env }) {
     return jsonResponse({ error: 'Unauthorized' }, 401, request, env);
   }
 
+  await ensureOrderSchema(env);
+
   let body;
   try {
     body = await request.json();
@@ -145,7 +231,12 @@ export async function onRequestPost({ request, env }) {
     typeof body?.order_date === 'string' && body.order_date.trim()
       ? body.order_date.trim().slice(0, 20)
       : new Date().toISOString().slice(0, 10);
-  const imageUrl = sanitizeUrl(body?.image_url || '');
+  const deadlineDate =
+    typeof body?.deadline_date === 'string' && body.deadline_date.trim()
+      ? body.deadline_date.trim().slice(0, 20)
+      : addDaysIsoDate(orderDate, 7);
+  const images = normalizeImages(body?.images, body?.image_url || '');
+  const imageUrl = images[0] || '';
   const notes = typeof body?.notes === 'string' ? body.notes.trim().slice(0, 500) : '';
 
   if (!product) {
@@ -195,15 +286,32 @@ export async function onRequestPost({ request, env }) {
   const deliveredWeight = deliveryLogs.reduce((s, e) => s + e.weight, 0);
 
   const id = `ord-${crypto.randomUUID()}`;
-  const nowIso = new Date().toISOString();
+  const now = new Date();
+  const nowIso = now.toISOString();
+  const { dateStr, timeStr } = formatAuditTimestamp(now);
+  const initialAudit = [
+    {
+      id: `aud-${crypto.randomUUID()}`,
+      action: 'Created',
+      userName: actor.name,
+      userEmail: actor.email,
+      dateStr,
+      timeStr,
+      iso: nowIso,
+      summary: `Created order ${sku} · ${product} (${totalPcs} pcs · ${Number(totalWeight.toFixed(1))} g) for ${manufacturer}`,
+      changes: [],
+    },
+  ];
 
   await env.DB.prepare(
     `INSERT INTO orders (
       id, sku, product, status, manufacturer, metal, sizes, color,
       weight_per_pc, total_pcs, total_weight, actual_total_weight,
-      delivered_pcs, delivered_weight, order_date, image_url, notes,
-      variants_json, delivery_logs_json, created_at, updated_at
-    ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21)`
+      delivered_pcs, delivered_weight, order_date, deadline_date,
+      image_url, images_json, notes,
+      variants_json, delivery_logs_json, audit_history_json,
+      created_at, updated_at
+    ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24)`
   )
     .bind(
       id,
@@ -221,10 +329,13 @@ export async function onRequestPost({ request, env }) {
       deliveredPcs,
       Number(deliveredWeight.toFixed(1)),
       orderDate,
+      deadlineDate,
       imageUrl,
+      JSON.stringify(images),
       notes,
       JSON.stringify(variants),
       JSON.stringify(deliveryLogs),
+      JSON.stringify(initialAudit),
       nowIso,
       nowIso
     )
