@@ -1399,7 +1399,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <h2 id="whatsappSheetDialogTitle" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Send to WhatsApp</h2>
             <span id="whatsappSheetCountBadge" class="inline-flex items-center px-md py-xs rounded-pill bg-status-delivered-bg text-whatsapp-green font-label text-label-sm tabular-nums">1 order selected</span>
           </div>
-          <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Sends the exact A4 Landscape Order Sheet image along with the order message below</p>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Bundles the exact Order Sheet image, all jewellery photos (ZIP), and the order message below</p>
         </div>
       </div>
       <button id="closeWhatsappSheetBtn" type="button" aria-label="Close WhatsApp dispatch" class="w-8 h-8 rounded-full bg-surface-muted text-on-surface-variant inline-flex items-center justify-center hover:bg-nav-hover hover:text-primary shrink-0">
@@ -1435,7 +1435,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     </div>
 
     <footer class="flex flex-wrap items-center justify-between gap-md pt-md border-t border-divider">
-      <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Mobile shares image + text directly · Desktop copies &amp; downloads image to paste (Ctrl+V) in chat</span>
+      <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Mobile shares sheet + product images &amp; text · Desktop copies sheet (Ctrl+V), downloads ZIP &amp; opens WhatsApp Web</span>
       <div class="flex flex-wrap items-center gap-md">
         <button id="cancelWhatsappSheetBtn" type="button" class="inline-flex items-center justify-center bg-surface text-on-surface border border-border-subtle px-xl py-sm rounded-md hover:bg-surface-hover">
           <span data-design-text-token="label-lg" class="font-label text-label-lg">Close</span>
@@ -1443,6 +1443,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <button id="downloadWhatsappSheetPngBtn" type="button" class="inline-flex items-center justify-center gap-sm bg-surface text-on-surface border border-border-subtle px-xl py-sm rounded-md hover:bg-surface-hover">
           <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">download</span>
           <span data-design-text-token="label-lg" class="font-label text-label-lg">Download Image</span>
+        </button>
+        <button id="downloadWhatsappZipBtn" type="button" class="inline-flex items-center justify-center gap-sm bg-surface text-on-surface border border-border-subtle px-xl py-sm rounded-md hover:bg-surface-hover">
+          <span class="material-symbols-outlined text-[18px] text-whatsapp-green" aria-hidden="true">folder_zip</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Download ZIP</span>
         </button>
         <button id="confirmWhatsappSheetBtn" type="button" class="inline-flex items-center justify-center gap-sm bg-whatsapp-green text-surface px-xl py-sm rounded-md hover:bg-whatsapp-green/90">
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">

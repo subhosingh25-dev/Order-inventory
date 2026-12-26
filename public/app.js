@@ -181,6 +181,7 @@
   const closeWhatsappSheetBtn = document.getElementById('closeWhatsappSheetBtn');
   const cancelWhatsappSheetBtn = document.getElementById('cancelWhatsappSheetBtn');
   const downloadWhatsappSheetPngBtn = document.getElementById('downloadWhatsappSheetPngBtn');
+  const downloadWhatsappZipBtn = document.getElementById('downloadWhatsappZipBtn');
   const confirmWhatsappSheetBtn = document.getElementById('confirmWhatsappSheetBtn');
 
   // Manufacturers view & modals
@@ -2500,6 +2501,231 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  // ---- Zero-Dependency PKZIP Builder (STORE method with CRC32, UTF-8 filenames) ----
+  const ZIP_CRC32_TABLE = (() => {
+    const table = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let j = 0; j < 8; j++) {
+        c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      }
+      table[i] = c >>> 0;
+    }
+    return table;
+  })();
+
+  function zipCrc32(bytes) {
+    let crc = 0xFFFFFFFF;
+    for (let i = 0; i < bytes.length; i++) {
+      crc = ZIP_CRC32_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+    }
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  function sanitizeZipFileName(name, fallback) {
+    const cleaned = String(name || '')
+      .replace(/[\\/:"*?<>|]+/g, '_')
+      .replace(/\.{2,}/g, '.')
+      .replace(/[^\w.-]+/g, '_')
+      .replace(/_+/g, '_')
+      .replace(/^[_.-]+|[_.-]+$/g, '')
+      .slice(0, 96);
+    return cleaned || fallback || 'file';
+  }
+
+  function buildZipBlob(entries) {
+    const encoder = new TextEncoder();
+    const now = new Date();
+    const dosTime = ((now.getHours() & 0x1F) << 11) | ((now.getMinutes() & 0x3F) << 5) | ((Math.floor(now.getSeconds() / 2)) & 0x1F);
+    const dosDate = (((Math.max(1980, now.getFullYear()) - 1980) & 0x7F) << 9) | (((now.getMonth() + 1) & 0x0F) << 5) | (now.getDate() & 0x1F);
+
+    const localParts = [];
+    const centralParts = [];
+    let offset = 0;
+
+    entries.forEach((entry) => {
+      const nameBytes = encoder.encode(entry.name);
+      const dataBytes = entry.bytes instanceof Uint8Array ? entry.bytes : new Uint8Array(entry.bytes);
+      const crc = zipCrc32(dataBytes);
+      const size = dataBytes.length;
+
+      const localHeader = new Uint8Array(30 + nameBytes.length);
+      const lv = new DataView(localHeader.buffer);
+      lv.setUint32(0, 0x04034B50, true); // Local file header signature
+      lv.setUint16(4, 20, true);         // Version needed (2.0)
+      lv.setUint16(6, 0x0800, true);     // UTF-8 filename flag
+      lv.setUint16(8, 0, true);          // Method: 0 = STORE (no recompression)
+      lv.setUint16(10, dosTime, true);
+      lv.setUint16(12, dosDate, true);
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, size, true);
+      lv.setUint32(22, size, true);
+      lv.setUint16(26, nameBytes.length, true);
+      lv.setUint16(28, 0, true);
+      localHeader.set(nameBytes, 30);
+
+      localParts.push(localHeader, dataBytes);
+
+      const centralHeader = new Uint8Array(46 + nameBytes.length);
+      const cv = new DataView(centralHeader.buffer);
+      cv.setUint32(0, 0x02014B50, true); // Central directory header signature
+      cv.setUint16(4, 20, true);         // Version made by
+      cv.setUint16(6, 20, true);         // Version needed
+      cv.setUint16(8, 0x0800, true);     // UTF-8 filename flag
+      cv.setUint16(10, 0, true);         // Method: STORE
+      cv.setUint16(12, dosTime, true);
+      cv.setUint16(14, dosDate, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, size, true);
+      cv.setUint32(24, size, true);
+      cv.setUint16(28, nameBytes.length, true);
+      cv.setUint16(30, 0, true);
+      cv.setUint16(32, 0, true);
+      cv.setUint16(34, 0, true);
+      cv.setUint16(36, 0, true);
+      cv.setUint32(38, 0, true);
+      cv.setUint32(42, offset, true);
+      centralHeader.set(nameBytes, 46);
+
+      centralParts.push(centralHeader);
+      offset += localHeader.length + size;
+    });
+
+    const centralSize = centralParts.reduce((s, p) => s + p.length, 0);
+    const eocd = new Uint8Array(22);
+    const ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054B50, true); // End of central directory signature
+    ev.setUint16(4, 0, true);
+    ev.setUint16(6, 0, true);
+    ev.setUint16(8, entries.length, true);
+    ev.setUint16(10, entries.length, true);
+    ev.setUint32(12, centralSize, true);
+    ev.setUint32(16, offset, true);
+    ev.setUint16(20, 0, true);
+
+    return new Blob([...localParts, ...centralParts, eocd], { type: 'application/zip' });
+  }
+
+  function guessImageExtension(mimeType, url) {
+    const mime = String(mimeType || '').toLowerCase();
+    if (mime.includes('webp')) return 'webp';
+    if (mime.includes('png')) return 'png';
+    if (mime.includes('jpeg') || mime.includes('jpg')) return 'jpg';
+    if (mime.includes('gif')) return 'gif';
+    const match = String(url || '').split('?')[0].match(/\.(webp|png|jpe?g|gif)$/i);
+    if (match) {
+      const ext = match[1].toLowerCase();
+      return ext === 'jpeg' ? 'jpg' : ext;
+    }
+    return 'webp';
+  }
+
+  async function fetchImageBlobForBundle(url) {
+    const clean = safeUrl(url);
+    if (!clean) return null;
+    try {
+      const res = await fetch(clean, { mode: 'cors', credentials: 'omit' });
+      if (res.ok) {
+        const blob = await res.blob();
+        if (blob && blob.size > 0) {
+          const mime = blob.type || res.headers.get('content-type') || 'image/webp';
+          return { blob, mime, ext: guessImageExtension(mime, clean) };
+        }
+      }
+    } catch {
+      // Fallback to canvas export below
+    }
+    const img = await loadCorsImage(clean);
+    if (!img) return null;
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth || img.width || 800;
+      canvas.height = img.naturalHeight || img.height || 800;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return null;
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise((resolve) => {
+        canvas.toBlob((b) => resolve(b), 'image/webp', 0.85);
+      });
+      if (blob && blob.size > 0) {
+        return { blob, mime: blob.type || 'image/webp', ext: guessImageExtension(blob.type, clean) };
+      }
+      const pngBlob = await new Promise((resolve) => {
+        canvas.toBlob((b) => resolve(b), 'image/png');
+      });
+      if (pngBlob && pngBlob.size > 0) {
+        return { blob: pngBlob, mime: 'image/png', ext: 'png' };
+      }
+    } catch {
+      return null;
+    }
+    return null;
+  }
+
+  async function buildWhatsappDispatchBundle(orders, msgText) {
+    const sheetBlob = await renderOrdersSheetPngBlob(orders);
+    const baseTag = orders.length === 1
+      ? sanitizeZipFileName(orders[0].sku || 'order', 'order')
+      : `velvetbox_${orders.length}_orders`;
+    const sheetFileName = orders.length === 1
+      ? `${baseTag}_order_sheet.png`
+      : `${baseTag}_sheet.png`;
+    const zipFileName = `${baseTag}_whatsapp_bundle.zip`;
+
+    const imageTasks = [];
+    orders.forEach((o) => {
+      const skuPart = sanitizeZipFileName(o.sku || 'item', 'item');
+      getOrderImages(o).forEach((url, idx) => {
+        imageTasks.push({ skuPart, url, idx });
+      });
+    });
+
+    const fetchedResults = await Promise.all(
+      imageTasks.map(async (task) => {
+        const res = await fetchImageBlobForBundle(task.url);
+        return res ? { ...task, ...res } : null;
+      })
+    );
+    const productImages = fetchedResults.filter(Boolean);
+
+    const zipEntries = [];
+    const sheetBytes = new Uint8Array(await sheetBlob.arrayBuffer());
+    zipEntries.push({
+      name: `00_${sheetFileName}`,
+      bytes: sheetBytes,
+    });
+
+    const productFiles = [];
+    for (let i = 0; i < productImages.length; i++) {
+      const item = productImages[i];
+      const seq = String(i + 1).padStart(2, '0');
+      const role = item.idx === 0 ? '1st' : `photo${item.idx + 1}`;
+      const fname = sanitizeZipFileName(`${seq}_${item.skuPart}_${role}.${item.ext}`, `product_${seq}.${item.ext}`);
+      const bytes = new Uint8Array(await item.blob.arrayBuffer());
+      zipEntries.push({ name: fname, bytes });
+      productFiles.push(new File([item.blob], fname, { type: item.mime || 'image/webp' }));
+    }
+
+    if (msgText) {
+      zipEntries.push({
+        name: 'order_details.txt',
+        bytes: new TextEncoder().encode(msgText),
+      });
+    }
+
+    const zipBlob = buildZipBlob(zipEntries);
+    return {
+      sheetBlob,
+      sheetFileName,
+      zipBlob,
+      zipFileName,
+      productFiles,
+      expectedImagesCount: imageTasks.length,
+      bundledImagesCount: productImages.length,
+      missingImagesCount: Math.max(0, imageTasks.length - productImages.length),
+    };
+  }
+
   // ---- WhatsApp Dispatch & WebP Images Bundle ----
   function buildWhatsappOrderText(selectedOrders, karigarName) {
     const mfrs = [...new Set(selectedOrders.map((o) => o.manufacturer).filter(Boolean))];
@@ -2508,12 +2734,16 @@
       const items = Array.isArray(o.variants) ? o.variants : [];
       const breakdown = items.map((it) => `${it.color} (${it.size}: ${it.ordered} pcs)`).join(', ');
       const imgs = getOrderImages(o);
-      const imgTag = imgs.length > 0 ? ` (${imgs.length} WebP)` : '';
+      const imgTag = imgs.length > 0 ? ` (${imgs.length} ${imgs.length === 1 ? 'photo' : 'photos'})` : '';
       return `${idx + 1}. ${o.sku} · ${o.product}${imgTag} — ${o.total_pcs} pcs (~${Number(o.total_weight).toFixed(1)} g)${breakdown ? `\n   ${breakdown}` : ''}`;
     });
+    const totalImagesCount = selectedOrders.reduce((s, o) => s + getOrderImages(o).length, 0);
     const grandPcs = selectedOrders.reduce((s, o) => s + (Number(o.total_pcs) || 0), 0);
     const grandWt = selectedOrders.reduce((s, o) => s + (Number(o.total_weight) || 0), 0);
-    return `Hello ${targetName},\n\nPlease find attached the A4 Order Sheet image from The Velvet Box:\n\n${itemLines.join('\n')}\n\nTotal: ${grandPcs} pcs · ~${grandWt.toFixed(1)} g (925 Sterling Silver)\nPlease confirm production timeline.`;
+    const attachLine = totalImagesCount > 0
+      ? `Please find attached the Order Sheet + Product Images ZIP Bundle (${totalImagesCount} ${totalImagesCount === 1 ? 'photo' : 'photos'}) from The Velvet Box:`
+      : 'Please find attached the A4 Order Sheet image from The Velvet Box:';
+    return `Hello ${targetName},\n\n${attachLine}\n\n${itemLines.join('\n')}\n\nTotal: ${grandPcs} pcs · ~${grandWt.toFixed(1)} g (925 Sterling Silver)\nPlease confirm production timeline.`;
   }
 
   function renderWhatsappImagesBundle(selectedOrders) {
@@ -4084,7 +4314,7 @@
       if (currentWhatsappOrders.length === 0) return;
       const fileBaseName =
         currentWhatsappOrders.length === 1
-          ? `${currentWhatsappOrders[0].sku || 'order'}_order_sheet.png`
+          ? `${sanitizeZipFileName(currentWhatsappOrders[0].sku || 'order', 'order')}_order_sheet.png`
           : `velvetbox_${currentWhatsappOrders.length}_orders_sheet.png`;
       downloadWhatsappSheetPngBtn.disabled = true;
       try {
@@ -4095,6 +4325,27 @@
         showToast('Could not generate order sheet image');
       } finally {
         downloadWhatsappSheetPngBtn.disabled = false;
+      }
+    });
+  }
+  if (downloadWhatsappZipBtn) {
+    downloadWhatsappZipBtn.addEventListener('click', async () => {
+      if (currentWhatsappOrders.length === 0) return;
+      const msg = (whatsappSheetMessage ? whatsappSheetMessage.value : '').trim();
+      downloadWhatsappZipBtn.disabled = true;
+      try {
+        showToast('Preparing ZIP (order sheet + product photos)…');
+        const bundle = await buildWhatsappDispatchBundle(currentWhatsappOrders, msg);
+        triggerBlobDownload(bundle.zipBlob, bundle.zipFileName);
+        if (bundle.missingImagesCount > 0) {
+          showToast(`ZIP downloaded: sheet + ${bundle.bundledImagesCount}/${bundle.expectedImagesCount} photos`);
+        } else {
+          showToast(`ZIP downloaded: sheet + ${bundle.bundledImagesCount} ${bundle.bundledImagesCount === 1 ? 'photo' : 'photos'}`);
+        }
+      } catch {
+        showToast('Could not create ZIP bundle');
+      } finally {
+        downloadWhatsappZipBtn.disabled = false;
       }
     });
   }
@@ -4111,26 +4362,64 @@
       const msg = (whatsappSheetMessage ? whatsappSheetMessage.value : '').trim();
       const phoneDigits = String(selectedKarigar.phone || '').replace(/\D/g, '');
       const karigarName = selectedKarigar.name;
-      const fileBaseName =
-        currentWhatsappOrders.length === 1
-          ? `${currentWhatsappOrders[0].sku || 'order'}_order_sheet.png`
-          : `velvetbox_${currentWhatsappOrders.length}_orders_sheet.png`;
       const waUrl = `https://wa.me/${phoneDigits}?text=${encodeURIComponent(msg)}`;
       const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
 
       confirmWhatsappSheetBtn.disabled = true;
+      if (downloadWhatsappZipBtn) downloadWhatsappZipBtn.disabled = true;
       try {
-        const blob = await renderOrdersSheetPngBlob(currentWhatsappOrders);
+        showToast('Bundling order sheet & jewellery photos…');
+        const bundle = await buildWhatsappDispatchBundle(currentWhatsappOrders, msg);
 
-        // Mobile only: native share hands exact sheet PNG + text directly to WhatsApp app
+        // Mobile only: share Order Sheet PNG + ALL jewellery photos + text directly to WhatsApp app
         if (isMobile && typeof navigator.canShare === 'function') {
-          const pngFile = new File([blob], fileBaseName, { type: 'image/png' });
-          if (navigator.canShare({ files: [pngFile] })) {
+          const sheetFile = new File([bundle.sheetBlob], bundle.sheetFileName, { type: 'image/png' });
+          const allImageFiles = [sheetFile, ...bundle.productFiles];
+          if (navigator.canShare({ files: allImageFiles })) {
             try {
-              await navigator.share({ files: [pngFile], text: msg });
+              await navigator.share({ files: allImageFiles, text: msg });
               whatsappSheetDialog.close();
-              await postActivity('Sent to WhatsApp', `Dispatched order sheet image to ${karigarName}`);
-              showToast(`Shared to ${karigarName} on WhatsApp`);
+              await postActivity(
+                'Sent to WhatsApp',
+                `Shared order sheet + ${bundle.bundledImagesCount} photos to ${karigarName}`
+              );
+              showToast(`Shared sheet + ${bundle.bundledImagesCount} photos to ${karigarName}`);
+              return;
+            } catch (err) {
+              if (err && err.name === 'AbortError') return;
+            }
+          }
+          const zipFile = new File([bundle.zipBlob], bundle.zipFileName, { type: 'application/zip' });
+          if (navigator.canShare({ files: [zipFile] })) {
+            try {
+              await navigator.share({ files: [zipFile], text: msg });
+              whatsappSheetDialog.close();
+              await postActivity(
+                'Sent to WhatsApp',
+                `Shared ZIP bundle (sheet + ${bundle.bundledImagesCount} photos) to ${karigarName}`
+              );
+              showToast(`Shared ZIP bundle to ${karigarName}`);
+              return;
+            } catch (err) {
+              if (err && err.name === 'AbortError') return;
+            }
+          }
+          if (navigator.canShare({ files: [sheetFile] })) {
+            try {
+              await navigator.share({ files: [sheetFile], text: msg });
+              if (bundle.bundledImagesCount > 0) {
+                triggerBlobDownload(bundle.zipBlob, bundle.zipFileName);
+              }
+              whatsappSheetDialog.close();
+              await postActivity(
+                'Sent to WhatsApp',
+                `Shared order sheet to ${karigarName} (${bundle.bundledImagesCount} photos in ZIP)`
+              );
+              showToast(
+                bundle.bundledImagesCount > 0
+                  ? `Shared sheet & downloaded ZIP (${bundle.bundledImagesCount} photos)`
+                  : `Shared to ${karigarName} on WhatsApp`
+              );
               return;
             } catch (err) {
               if (err && err.name === 'AbortError') return;
@@ -4138,17 +4427,17 @@
           }
         }
 
-        // Desktop: never trigger Windows Share dialog — copy image, download PNG, and open WhatsApp Web directly
+        // Desktop: never trigger Windows Share dialog — copy exact sheet PNG, download full ZIP (sheet + product photos + text), and open WhatsApp Web directly
         let copiedImage = false;
         if (navigator.clipboard && typeof window.ClipboardItem !== 'undefined') {
           try {
-            await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blob })]);
+            await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': bundle.sheetBlob })]);
             copiedImage = true;
           } catch {
             copiedImage = false;
           }
         }
-        triggerBlobDownload(blob, fileBaseName);
+        triggerBlobDownload(bundle.zipBlob, bundle.zipFileName);
         if (phoneDigits) {
           try {
             window.open(waUrl, '_blank', 'noopener,noreferrer');
@@ -4157,11 +4446,17 @@
           }
         }
         whatsappSheetDialog.close();
-        await postActivity('Sent to WhatsApp', `Dispatched order sheet image to ${karigarName}`);
+        await postActivity(
+          'Sent to WhatsApp',
+          `Dispatched ZIP bundle (sheet + ${bundle.bundledImagesCount} photos) to ${karigarName}`
+        );
+        const photoSummary = bundle.missingImagesCount > 0
+          ? `${bundle.bundledImagesCount}/${bundle.expectedImagesCount} photos`
+          : `${bundle.bundledImagesCount} ${bundle.bundledImagesCount === 1 ? 'photo' : 'photos'}`;
         showToast(
           copiedImage
-            ? 'WhatsApp Web opened & sheet image copied — press Ctrl+V to send with text!'
-            : 'WhatsApp Web opened & sheet image downloaded — attach it in chat!'
+            ? `WhatsApp Web opened · Sheet copied (Ctrl+V) & ZIP (sheet + ${photoSummary}) downloaded!`
+            : `WhatsApp Web opened · ZIP (sheet + ${photoSummary}) downloaded — attach in chat!`
         );
       } catch {
         if (phoneDigits) {
@@ -4176,6 +4471,7 @@
         showToast(`Opened WhatsApp Web for ${karigarName}`);
       } finally {
         confirmWhatsappSheetBtn.disabled = false;
+        if (downloadWhatsappZipBtn) downloadWhatsappZipBtn.disabled = false;
       }
     });
   }
