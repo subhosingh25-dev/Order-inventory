@@ -1399,13 +1399,33 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <h2 id="whatsappSheetDialogTitle" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Send to WhatsApp</h2>
             <span id="whatsappSheetCountBadge" class="inline-flex items-center px-md py-xs rounded-pill bg-status-delivered-bg text-whatsapp-green font-label text-label-sm tabular-nums">1 order selected</span>
           </div>
-          <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Bundles the exact Order Sheet image, all jewellery photos (ZIP), and the order message below</p>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Sends Order Sheet + all jewellery photos together as one crisp image (Ctrl+V in WhatsApp Web) or real separate files on Mobile/App</p>
         </div>
       </div>
       <button id="closeWhatsappSheetBtn" type="button" aria-label="Close WhatsApp dispatch" class="w-8 h-8 rounded-full bg-surface-muted text-on-surface-variant inline-flex items-center justify-center hover:bg-nav-hover hover:text-primary shrink-0">
         <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
       </button>
     </header>
+
+    <div id="whatsappDispatchBanner" hidden class="mb-lg rounded-md border-2 border-whatsapp-green bg-status-delivered-bg/80 px-lg py-md flex flex-wrap items-center justify-between gap-md">
+      <div class="flex items-start gap-sm min-w-0">
+        <span class="material-symbols-outlined text-[22px] text-whatsapp-green shrink-0 mt-0.5" aria-hidden="true">check_circle</span>
+        <div class="flex flex-col gap-0.5 min-w-0">
+          <span id="whatsappDispatchBannerTitle" class="font-title text-title-sm text-on-surface">Ready to paste in WhatsApp Web</span>
+          <span id="whatsappDispatchBannerText" class="font-body text-body-sm text-on-surface-variant">Order Sheet + Product Photos image copied. Click the WhatsApp chat box, press Ctrl + V, then click Send to attach it with your order text.</span>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-sm shrink-0">
+        <button id="whatsappBannerCopyBtn" type="button" class="inline-flex items-center justify-center gap-xs bg-surface text-on-surface border border-whatsapp-green/40 px-md py-xs rounded-md font-label text-label-sm hover:bg-surface-hover">
+          <span class="material-symbols-outlined text-[16px] text-whatsapp-green" aria-hidden="true">content_copy</span>
+          <span>Copy Image Again</span>
+        </button>
+        <button id="whatsappBannerReopenWaBtn" type="button" class="inline-flex items-center justify-center gap-xs bg-whatsapp-green text-surface px-md py-xs rounded-md font-label text-label-sm hover:bg-whatsapp-green/90">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">open_in_new</span>
+          <span>Open WhatsApp Web</span>
+        </button>
+      </div>
+    </div>
 
     <div class="flex flex-col gap-lg mb-lg">
       <div class="flex flex-col gap-sm">
@@ -1423,8 +1443,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
       <div id="whatsappImagesBundleWrap" class="rounded-md border border-border-subtle bg-surface-computed px-lg py-md flex flex-col gap-sm">
         <div class="flex flex-wrap items-center justify-between gap-sm">
-          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Product WebP Images Bundle</span>
-          <span id="whatsappImagesBundleCount" data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-0.5 rounded-pill bg-status-delivered-bg text-whatsapp-green tabular-nums">0 WebP images</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Product Images Included with Order Sheet</span>
+          <span id="whatsappImagesBundleCount" data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-0.5 rounded-pill bg-status-delivered-bg text-whatsapp-green tabular-nums">0 images</span>
         </div>
         <div id="whatsappImagesBundleGrid" class="flex flex-wrap items-center gap-sm"></div>
       </div>
@@ -1435,18 +1455,26 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     </div>
 
     <footer class="flex flex-wrap items-center justify-between gap-md pt-md border-t border-divider">
-      <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Mobile shares sheet + product images &amp; text · Desktop copies sheet (Ctrl+V), downloads ZIP &amp; opens WhatsApp Web</span>
-      <div class="flex flex-wrap items-center gap-md">
-        <button id="cancelWhatsappSheetBtn" type="button" class="inline-flex items-center justify-center bg-surface text-on-surface border border-border-subtle px-xl py-sm rounded-md hover:bg-surface-hover">
-          <span data-design-text-token="label-lg" class="font-label text-label-lg">Close</span>
+      <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Desktop: copies Sheet + Photos (press Ctrl+V in WhatsApp Web) &amp; saves ZIP · Mobile/App: shares all images &amp; text together</span>
+      <div class="flex flex-wrap items-center gap-sm">
+        <button id="cancelWhatsappSheetBtn" type="button" class="inline-flex items-center justify-center bg-surface text-on-surface border border-border-subtle px-lg py-sm rounded-md hover:bg-surface-hover">
+          <span data-design-text-token="label-md" class="font-label text-label-md">Close</span>
         </button>
-        <button id="downloadWhatsappSheetPngBtn" type="button" class="inline-flex items-center justify-center gap-sm bg-surface text-on-surface border border-border-subtle px-xl py-sm rounded-md hover:bg-surface-hover">
+        <button id="copyWhatsappCombinedBtn" type="button" class="inline-flex items-center justify-center gap-xs bg-surface text-on-surface border border-border-subtle px-lg py-sm rounded-md hover:bg-surface-hover">
+          <span class="material-symbols-outlined text-[18px] text-whatsapp-green" aria-hidden="true">content_copy</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Copy Sheet + Photos</span>
+        </button>
+        <button id="shareWhatsappAppBtn" type="button" hidden class="inline-flex items-center justify-center gap-xs bg-surface text-on-surface border border-border-subtle px-lg py-sm rounded-md hover:bg-surface-hover">
+          <span class="material-symbols-outlined text-[18px] text-whatsapp-green" aria-hidden="true">share</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Share App</span>
+        </button>
+        <button id="downloadWhatsappSheetPngBtn" type="button" class="inline-flex items-center justify-center gap-xs bg-surface text-on-surface border border-border-subtle px-lg py-sm rounded-md hover:bg-surface-hover">
           <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">download</span>
-          <span data-design-text-token="label-lg" class="font-label text-label-lg">Download Image</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Download Image</span>
         </button>
-        <button id="downloadWhatsappZipBtn" type="button" class="inline-flex items-center justify-center gap-sm bg-surface text-on-surface border border-border-subtle px-xl py-sm rounded-md hover:bg-surface-hover">
+        <button id="downloadWhatsappZipBtn" type="button" class="inline-flex items-center justify-center gap-xs bg-surface text-on-surface border border-border-subtle px-lg py-sm rounded-md hover:bg-surface-hover">
           <span class="material-symbols-outlined text-[18px] text-whatsapp-green" aria-hidden="true">folder_zip</span>
-          <span data-design-text-token="label-lg" class="font-label text-label-lg">Download ZIP</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Download ZIP</span>
         </button>
         <button id="confirmWhatsappSheetBtn" type="button" class="inline-flex items-center justify-center gap-sm bg-whatsapp-green text-surface px-xl py-sm rounded-md hover:bg-whatsapp-green/90">
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">

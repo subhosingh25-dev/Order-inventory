@@ -180,9 +180,16 @@
   const selectedKarigarHint = document.getElementById('selectedKarigarHint');
   const closeWhatsappSheetBtn = document.getElementById('closeWhatsappSheetBtn');
   const cancelWhatsappSheetBtn = document.getElementById('cancelWhatsappSheetBtn');
+  const copyWhatsappCombinedBtn = document.getElementById('copyWhatsappCombinedBtn');
+  const shareWhatsappAppBtn = document.getElementById('shareWhatsappAppBtn');
   const downloadWhatsappSheetPngBtn = document.getElementById('downloadWhatsappSheetPngBtn');
   const downloadWhatsappZipBtn = document.getElementById('downloadWhatsappZipBtn');
   const confirmWhatsappSheetBtn = document.getElementById('confirmWhatsappSheetBtn');
+  const whatsappDispatchBanner = document.getElementById('whatsappDispatchBanner');
+  const whatsappDispatchBannerTitle = document.getElementById('whatsappDispatchBannerTitle');
+  const whatsappDispatchBannerText = document.getElementById('whatsappDispatchBannerText');
+  const whatsappBannerCopyBtn = document.getElementById('whatsappBannerCopyBtn');
+  const whatsappBannerReopenWaBtn = document.getElementById('whatsappBannerReopenWaBtn');
 
   // Manufacturers view & modals
   const manufacturersList = document.getElementById('manufacturersList');
@@ -277,6 +284,7 @@
 
   let selectedKarigar = null;
   let currentWhatsappOrders = [];
+  let lastWhatsappDispatch = null;
   let editingManufacturerId = null;
 
   let pendingUserPhotoUrl = '';
@@ -2258,15 +2266,11 @@
     return page;
   }
 
-  function loadCorsImage(src) {
+  function loadCorsImageFromSrc(src, timeoutMs) {
     return new Promise((resolve) => {
-      if (!src) {
-        resolve(null);
-        return;
-      }
       const img = new Image();
       img.crossOrigin = 'anonymous';
-      const timer = setTimeout(() => resolve(null), 3500);
+      const timer = setTimeout(() => resolve(null), timeoutMs || 8000);
       img.onload = () => {
         clearTimeout(timer);
         resolve(img);
@@ -2277,6 +2281,50 @@
       };
       img.src = src;
     });
+  }
+
+  async function loadCorsImage(src) {
+    const clean = safeUrl(src);
+    if (!clean) return null;
+
+    // Fetch with CORS mode first to bypass non-CORS HTTP cache entries from normal <img> tags
+    if (/^https?:/i.test(clean) || clean.startsWith('/')) {
+      try {
+        const res = await fetch(clean, { mode: 'cors', credentials: 'omit' });
+        if (res.ok) {
+          const blob = await res.blob();
+          if (blob && blob.size > 0) {
+            const objUrl = URL.createObjectURL(blob);
+            const loaded = await new Promise((resolve) => {
+              const img = new Image();
+              const timer = setTimeout(() => resolve(null), 8000);
+              img.onload = () => {
+                clearTimeout(timer);
+                resolve(img);
+              };
+              img.onerror = () => {
+                clearTimeout(timer);
+                resolve(null);
+              };
+              img.src = objUrl;
+            });
+            setTimeout(() => URL.revokeObjectURL(objUrl), 15000);
+            if (loaded) return loaded;
+          }
+        }
+      } catch {
+        // Fallback to cache-busted anonymous <img> load below
+      }
+    }
+
+    const direct = await loadCorsImageFromSrc(clean, 8000);
+    if (direct) return direct;
+
+    if (/^https?:/i.test(clean)) {
+      const sep = clean.includes('?') ? '&' : '?';
+      return await loadCorsImageFromSrc(`${clean}${sep}_vb_cors=1`, 8000);
+    }
+    return null;
   }
 
   function drawCoverImage(ctx, img, x, y, size) {
@@ -2488,6 +2536,328 @@
         else reject(new Error('Failed to create order sheet image'));
       }, 'image/png');
     });
+  }
+
+  function drawContainImage(ctx, img, x, y, w, h) {
+    const iw = img.naturalWidth || img.width;
+    const ih = img.naturalHeight || img.height;
+    if (!iw || !ih) return;
+    const ratio = Math.min(w / iw, h / ih);
+    const nw = iw * ratio;
+    const nh = ih * ratio;
+    const ox = x + (w - nw) / 2;
+    const oy = y + (h - nh) / 2;
+    ctx.drawImage(img, ox, oy, nw, nh);
+  }
+
+  async function renderWhatsappDispatchPngBlob(orders) {
+    const scale = 2;
+    const outerPad = 20;
+    const cardPad = 20;
+    const cardGap = 20;
+    const metaH = 26;
+    const headH = 34;
+    const colWidths = [136, 128, 92, 96, 148, 184, 136];
+    const tableW = colWidths.reduce((s, w) => s + w, 0);
+    const cardW = tableW + cardPad * 2;
+    const canvasW = cardW + outerPad * 2;
+
+    const prepared = await Promise.all(
+      orders.map(async (order) => {
+        const wtPerPc =
+          Number(order.weight_per_pc) > 0
+            ? Number(order.weight_per_pc)
+            : Number(order.total_pcs) > 0
+              ? Number(order.total_weight) / Number(order.total_pcs)
+              : 0;
+        const variants =
+          Array.isArray(order.variants) && order.variants.length > 0
+            ? order.variants
+            : [{ color: order.color || 'Silver', size: order.sizes || 'Standard', ordered: order.total_pcs, weightPp: wtPerPc }];
+
+        const colorGroups = [];
+        const groupMap = new Map();
+        variants.forEach((v) => {
+          const key = String(v.color || 'Silver').toUpperCase();
+          if (!groupMap.has(key)) {
+            const g = { color: key, items: [] };
+            groupMap.set(key, g);
+            colorGroups.push(g);
+          }
+          groupMap.get(key).items.push(v);
+        });
+        const grandTotal = colorGroups.reduce(
+          (sum, g) =>
+            sum +
+            g.items.reduce(
+              (s, it) => s + (parseInt(it.ordered, 10) || 0) * (it.weightPp !== undefined ? parseFloat(it.weightPp) : wtPerPc),
+              0
+            ),
+          0
+        );
+        const bodyH = Math.max(variants.length * 36, 128);
+        const cardH = cardPad * 2 + metaH + headH + bodyH;
+        const urls = getOrderImages(order);
+        const loadedImages = await Promise.all(
+          urls.map(async (url, idx) => ({
+            sku: order.sku || 'ITEM',
+            product: order.product || '',
+            idx,
+            img: await loadCorsImage(url),
+          }))
+        );
+        const firstImg = loadedImages.find((x) => x.img)?.img || null;
+        return { order, variants, colorGroups, wtPerPc, grandTotal, bodyH, cardH, img: firstImg, loadedImages };
+      })
+    );
+
+    const galleryItems = [];
+    prepared.forEach((p) => {
+      p.loadedImages.forEach((entry) => {
+        if (entry.img) galleryItems.push(entry);
+      });
+    });
+
+    const colsPerRow = galleryItems.length === 1 ? 1 : galleryItems.length === 2 ? 2 : galleryItems.length === 3 ? 3 : 4;
+    const galleryGap = 14;
+    const galleryHeaderH = 34;
+    const galleryPad = 18;
+    const galleryLabelH = 26;
+    const photoCardW =
+      galleryItems.length === 1
+        ? 360
+        : Math.floor((tableW - (colsPerRow - 1) * galleryGap) / colsPerRow);
+    const photoBoxH = galleryItems.length === 1 ? 300 : galleryItems.length <= 2 ? 260 : 210;
+    const photoCardH = photoBoxH + galleryLabelH;
+    const galleryRows = galleryItems.length > 0 ? Math.ceil(galleryItems.length / colsPerRow) : 0;
+    const gallerySectionH =
+      galleryItems.length > 0
+        ? galleryPad * 2 + galleryHeaderH + galleryRows * photoCardH + Math.max(0, galleryRows - 1) * galleryGap
+        : 0;
+
+    const sheetTotalH =
+      prepared.reduce((sum, p) => sum + p.cardH, 0) +
+      Math.max(0, prepared.length - 1) * cardGap;
+    const canvasH =
+      outerPad * 2 +
+      sheetTotalH +
+      (gallerySectionH > 0 ? cardGap + gallerySectionH : 0);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = canvasW * scale;
+    canvas.height = canvasH * scale;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas not supported');
+    ctx.scale(scale, scale);
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, canvasW, canvasH);
+
+    let y = outerPad;
+    const headers = ['IMAGE', 'COLOR', 'SIZE', 'PIECE', 'APX WEIGHT PP', 'APX TOTAL WEIGHT', 'TOTAL'];
+
+    prepared.forEach((item) => {
+      const xCard = outerPad;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(xCard, y, cardW, item.cardH);
+      ctx.strokeStyle = '#C8CDD5';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(xCard + 0.5, y + 0.5, cardW - 1, item.cardH - 1);
+
+      const xTable = xCard + cardPad;
+      const yMeta = y + cardPad + 14;
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      ctx.font = '700 13px Inter, Arial, sans-serif';
+      ctx.fillStyle = '#181824';
+      ctx.fillText(item.order.sku || '', xTable, yMeta);
+      const skuW = ctx.measureText(item.order.sku || '').width;
+      ctx.font = '500 13px Inter, Arial, sans-serif';
+      ctx.fillStyle = '#646882';
+      ctx.fillText(` · ${item.order.product || ''}`, xTable + skuW, yMeta);
+
+      const rightPrefix = 'Manufacturer: ';
+      const rightMfr = item.order.manufacturer || '';
+      const rightSuffix = ' · Order Sheet';
+      ctx.textAlign = 'right';
+      ctx.font = '500 13px Inter, Arial, sans-serif';
+      const sufW = ctx.measureText(rightSuffix).width;
+      ctx.fillStyle = '#646882';
+      ctx.fillText(rightSuffix, xTable + tableW, yMeta);
+      ctx.font = '700 13px Inter, Arial, sans-serif';
+      const mfrW = ctx.measureText(rightMfr).width;
+      ctx.fillStyle = '#181824';
+      ctx.fillText(rightMfr, xTable + tableW - sufW, yMeta);
+      ctx.font = '500 13px Inter, Arial, sans-serif';
+      ctx.fillStyle = '#646882';
+      ctx.fillText(rightPrefix, xTable + tableW - sufW - mfrW, yMeta);
+
+      const yHead = y + cardPad + metaH;
+      const yBody = yHead + headH;
+
+      ctx.fillStyle = '#FFFF00';
+      ctx.fillRect(xTable, yHead, tableW, headH);
+      ctx.font = '700 12px Inter, Arial, sans-serif';
+      ctx.fillStyle = '#000000';
+      ctx.textAlign = 'center';
+      let cx = xTable;
+      headers.forEach((label, idx) => {
+        const cw = colWidths[idx];
+        ctx.fillText(label, cx + cw / 2, yHead + headH / 2);
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(cx + 0.5, yHead + 0.5, cw, headH);
+        cx += cw;
+      });
+
+      const colX = (i) => xTable + colWidths.slice(0, i).reduce((s, w) => s + w, 0);
+
+      ctx.strokeStyle = '#000000';
+      ctx.strokeRect(colX(0) + 0.5, yBody + 0.5, colWidths[0], item.bodyH);
+      const imgSize = 112;
+      const imgX = colX(0) + (colWidths[0] - imgSize) / 2;
+      const imgY = yBody + (item.bodyH - imgSize) / 2;
+      if (item.img) {
+        drawCoverImage(ctx, item.img, imgX, imgY, imgSize);
+      } else {
+        ctx.fillStyle = '#EEE8DD';
+        ctx.fillRect(imgX, imgY, imgSize, imgSize);
+        ctx.font = '500 11px Inter, Arial, sans-serif';
+        ctx.fillStyle = '#646882';
+        ctx.textAlign = 'center';
+        ctx.fillText('NO IMAGE', imgX + imgSize / 2, imgY + imgSize / 2);
+      }
+
+      ctx.strokeStyle = '#000000';
+      ctx.strokeRect(colX(6) + 0.5, yBody + 0.5, colWidths[6], item.bodyH);
+      ctx.font = '700 13px Inter, Arial, sans-serif';
+      ctx.fillStyle = '#000000';
+      ctx.textAlign = 'center';
+      ctx.fillText(item.grandTotal.toFixed(1), colX(6) + colWidths[6] / 2, yBody + item.bodyH / 2);
+
+      const rowH = item.bodyH / Math.max(1, item.variants.length);
+      let ry = yBody;
+      item.colorGroups.forEach((grp) => {
+        const gh = grp.items.length * rowH;
+        const gWpp = grp.items[0] && grp.items[0].weightPp !== undefined ? parseFloat(grp.items[0].weightPp) : item.wtPerPc;
+        const gWt = grp.items.reduce(
+          (s, it) => s + (parseInt(it.ordered, 10) || 0) * (it.weightPp !== undefined ? parseFloat(it.weightPp) : item.wtPerPc),
+          0
+        );
+
+        ctx.strokeRect(colX(1) + 0.5, ry + 0.5, colWidths[1], gh);
+        ctx.font = '500 13px Inter, Arial, sans-serif';
+        ctx.fillStyle = '#000000';
+        ctx.fillText(grp.color, colX(1) + colWidths[1] / 2, ry + gh / 2);
+
+        ctx.strokeRect(colX(4) + 0.5, ry + 0.5, colWidths[4], gh);
+        ctx.fillText(gWpp.toFixed(1), colX(4) + colWidths[4] / 2, ry + gh / 2);
+
+        ctx.strokeRect(colX(5) + 0.5, ry + 0.5, colWidths[5], gh);
+        ctx.fillText(gWt.toFixed(1), colX(5) + colWidths[5] / 2, ry + gh / 2);
+
+        grp.items.forEach((it, idx) => {
+          const yRow = ry + idx * rowH;
+          ctx.strokeRect(colX(2) + 0.5, yRow + 0.5, colWidths[2], rowH);
+          ctx.fillText(String(it.size), colX(2) + colWidths[2] / 2, yRow + rowH / 2);
+
+          ctx.strokeRect(colX(3) + 0.5, yRow + 0.5, colWidths[3], rowH);
+          ctx.fillText(String(it.ordered), colX(3) + colWidths[3] / 2, yRow + rowH / 2);
+        });
+
+        ry += gh;
+      });
+
+      y += item.cardH + cardGap;
+    });
+
+    if (galleryItems.length > 0) {
+      const gx = outerPad;
+      ctx.fillStyle = '#F7F8FA';
+      ctx.fillRect(gx, y, cardW, gallerySectionH);
+      ctx.strokeStyle = '#C8CDD5';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(gx + 0.5, y + 0.5, cardW - 1, gallerySectionH - 1);
+
+      const xInner = gx + cardPad;
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      ctx.font = '700 13px Inter, Arial, sans-serif';
+      ctx.fillStyle = '#181824';
+      ctx.fillText(
+        `PRODUCT PHOTOS · ${galleryItems.length} ${galleryItems.length === 1 ? 'IMAGE' : 'IMAGES'}`,
+        xInner,
+        y + galleryPad + 11
+      );
+      ctx.textAlign = 'right';
+      ctx.font = '500 12px Inter, Arial, sans-serif';
+      ctx.fillStyle = '#646882';
+      ctx.fillText('Reference photos for manufacturing', xInner + tableW, y + galleryPad + 11);
+
+      const rowWidthTotal =
+        galleryItems.length === 1
+          ? photoCardW
+          : colsPerRow * photoCardW + (colsPerRow - 1) * galleryGap;
+      const startX = xInner + Math.max(0, (tableW - rowWidthTotal) / 2);
+      const gridTopY = y + galleryPad + galleryHeaderH;
+
+      galleryItems.forEach((entry, i) => {
+        const row = Math.floor(i / colsPerRow);
+        const col = i % colsPerRow;
+        const px = startX + col * (photoCardW + galleryGap);
+        const py = gridTopY + row * (photoCardH + galleryGap);
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(px, py, photoCardW, photoCardH);
+        ctx.strokeStyle = '#D1D5DB';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(px + 0.5, py + 0.5, photoCardW - 1, photoCardH - 1);
+
+        drawContainImage(ctx, entry.img, px + 8, py + 8, photoCardW - 16, photoBoxH - 16);
+
+        ctx.fillStyle = '#F3F4F6';
+        ctx.fillRect(px + 1, py + photoBoxH, photoCardW - 2, galleryLabelH - 1);
+        ctx.beginPath();
+        ctx.moveTo(px, py + photoBoxH + 0.5);
+        ctx.lineTo(px + photoCardW, py + photoBoxH + 0.5);
+        ctx.strokeStyle = '#E5E7EB';
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = '600 11px Inter, Arial, sans-serif';
+        ctx.fillStyle = '#181824';
+        const tag = entry.idx === 0 ? `${entry.sku} · Photo #1 (Main)` : `${entry.sku} · Photo #${entry.idx + 1}`;
+        ctx.fillText(tag, px + photoCardW / 2, py + photoBoxH + galleryLabelH / 2);
+      });
+    }
+
+    return await new Promise((resolve, reject) => {
+      canvas.toBlob((blob) => {
+        if (blob) resolve(blob);
+        else reject(new Error('Failed to create combined WhatsApp image'));
+      }, 'image/png');
+    });
+  }
+
+  async function copyPngBlobPromiseToClipboard(blobPromise) {
+    if (!navigator.clipboard || typeof window.ClipboardItem === 'undefined') {
+      return false;
+    }
+    try {
+      // Pass Promise<Blob> directly so Chrome/Edge/Safari preserve user-activation during async image fetches
+      await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blobPromise })]);
+      return true;
+    } catch {
+      try {
+        const blob = await blobPromise;
+        if (!blob) return false;
+        await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blob })]);
+        return true;
+      } catch {
+        return false;
+      }
+    }
   }
 
   function triggerBlobDownload(blob, filename) {
@@ -2741,8 +3111,8 @@
     const grandPcs = selectedOrders.reduce((s, o) => s + (Number(o.total_pcs) || 0), 0);
     const grandWt = selectedOrders.reduce((s, o) => s + (Number(o.total_weight) || 0), 0);
     const attachLine = totalImagesCount > 0
-      ? `Please find attached the Order Sheet + Product Images ZIP Bundle (${totalImagesCount} ${totalImagesCount === 1 ? 'photo' : 'photos'}) from The Velvet Box:`
-      : 'Please find attached the A4 Order Sheet image from The Velvet Box:';
+      ? `Please find the Order Sheet & Product Photos (${totalImagesCount} ${totalImagesCount === 1 ? 'photo' : 'photos'}) from The Velvet Box:`
+      : 'Please find the Order Sheet image from The Velvet Box:';
     return `Hello ${targetName},\n\n${attachLine}\n\n${itemLines.join('\n')}\n\nTotal: ${grandPcs} pcs · ~${grandWt.toFixed(1)} g (925 Sterling Silver)\nPlease confirm production timeline.`;
   }
 
@@ -2755,7 +3125,7 @@
         entries.push({ sku: o.sku, product: o.product, url, index: idx });
       });
     });
-    whatsappImagesBundleCount.textContent = `${entries.length} WebP ${entries.length === 1 ? 'image' : 'images'}`;
+    whatsappImagesBundleCount.textContent = `${entries.length} ${entries.length === 1 ? 'image' : 'images'}`;
     if (whatsappImagesBundleWrap) {
       whatsappImagesBundleWrap.hidden = false;
     }
@@ -4303,6 +4673,11 @@
         clearEl(whatsappSheetPages);
         selected.forEach((o) => whatsappSheetPages.appendChild(buildOrderSheetTable(o)));
       }
+      lastWhatsappDispatch = null;
+      if (whatsappDispatchBanner) whatsappDispatchBanner.hidden = true;
+      if (shareWhatsappAppBtn) {
+        shareWhatsappAppBtn.hidden = !(typeof navigator.canShare === 'function');
+      }
       if (whatsappSheetDialog) whatsappSheetDialog.showModal();
     });
   }
@@ -4349,6 +4724,177 @@
       }
     });
   }
+  if (copyWhatsappCombinedBtn) {
+    copyWhatsappCombinedBtn.addEventListener('click', async () => {
+      if (currentWhatsappOrders.length === 0) return;
+      const combinedPromise = lastWhatsappDispatch && lastWhatsappDispatch.combinedBlob
+        ? Promise.resolve(lastWhatsappDispatch.combinedBlob)
+        : renderWhatsappDispatchPngBlob(currentWhatsappOrders);
+      copyWhatsappCombinedBtn.disabled = true;
+      try {
+        const copied = await copyPngBlobPromiseToClipboard(combinedPromise);
+        const combinedBlob = await combinedPromise;
+        if (lastWhatsappDispatch) lastWhatsappDispatch.combinedBlob = combinedBlob;
+        if (copied) {
+          showToast('Sheet + Product Photos image copied! Press Ctrl+V in WhatsApp chat.');
+        } else {
+          const baseTag = currentWhatsappOrders.length === 1
+            ? sanitizeZipFileName(currentWhatsappOrders[0].sku || 'order', 'order')
+            : `velvetbox_${currentWhatsappOrders.length}_orders`;
+          triggerBlobDownload(combinedBlob, `${baseTag}_whatsapp_sheet_and_photos.png`);
+          showToast('Clipboard blocked — Sheet + Photos PNG downloaded instead!');
+        }
+      } catch {
+        showToast('Could not copy combined image');
+      } finally {
+        copyWhatsappCombinedBtn.disabled = false;
+      }
+    });
+  }
+  if (whatsappBannerCopyBtn) {
+    whatsappBannerCopyBtn.addEventListener('click', async () => {
+      if (currentWhatsappOrders.length === 0) return;
+      const combinedPromise = lastWhatsappDispatch && lastWhatsappDispatch.combinedBlob
+        ? Promise.resolve(lastWhatsappDispatch.combinedBlob)
+        : renderWhatsappDispatchPngBlob(currentWhatsappOrders);
+      whatsappBannerCopyBtn.disabled = true;
+      try {
+        const copied = await copyPngBlobPromiseToClipboard(combinedPromise);
+        if (copied) {
+          showToast('Sheet + Product Photos copied! Click WhatsApp chat & press Ctrl+V.');
+        } else {
+          const combinedBlob = await combinedPromise;
+          const baseTag = currentWhatsappOrders.length === 1
+            ? sanitizeZipFileName(currentWhatsappOrders[0].sku || 'order', 'order')
+            : `velvetbox_${currentWhatsappOrders.length}_orders`;
+          triggerBlobDownload(combinedBlob, `${baseTag}_whatsapp_sheet_and_photos.png`);
+          showToast('Clipboard blocked — downloaded Sheet + Photos PNG instead.');
+        }
+      } catch {
+        showToast('Could not copy image');
+      } finally {
+        whatsappBannerCopyBtn.disabled = false;
+      }
+    });
+  }
+  if (whatsappBannerReopenWaBtn) {
+    whatsappBannerReopenWaBtn.addEventListener('click', () => {
+      const msg = (whatsappSheetMessage ? whatsappSheetMessage.value : '').trim();
+      const phoneDigits = selectedKarigar ? String(selectedKarigar.phone || '').replace(/\D/g, '') : '';
+      const waUrl = (lastWhatsappDispatch && lastWhatsappDispatch.waUrl) || (phoneDigits ? `https://wa.me/${phoneDigits}?text=${encodeURIComponent(msg)}` : '');
+      if (waUrl) {
+        try {
+          window.open(waUrl, '_blank', 'noopener,noreferrer');
+        } catch {
+          // Ignore popup blockers
+        }
+      } else {
+        showToast('Select a karigar with a phone number first');
+      }
+    });
+  }
+  async function runNativeWhatsappShare(orders, msg, karigarName) {
+    if (typeof navigator.canShare !== 'function') return false;
+    const bundle = await buildWhatsappDispatchBundle(orders, msg);
+    const combinedBlob = await renderWhatsappDispatchPngBlob(orders);
+    const baseTag = orders.length === 1
+      ? sanitizeZipFileName(orders[0].sku || 'order', 'order')
+      : `velvetbox_${orders.length}_orders`;
+    const sheetFile = new File([bundle.sheetBlob], bundle.sheetFileName, { type: 'image/png' });
+    const combinedFile = new File([combinedBlob], `${baseTag}_sheet_and_photos.png`, { type: 'image/png' });
+    const allImageFiles = [sheetFile, ...bundle.productFiles];
+
+    if (navigator.canShare({ files: allImageFiles })) {
+      try {
+        await navigator.share({ files: allImageFiles, text: msg });
+        whatsappSheetDialog.close();
+        await postActivity(
+          'Sent to WhatsApp',
+          `Shared order sheet + ${bundle.bundledImagesCount} photos to ${karigarName}`
+        );
+        showToast(`Shared sheet + ${bundle.bundledImagesCount} photos to ${karigarName}`);
+        return true;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return true;
+      }
+    }
+    if (navigator.canShare({ files: [combinedFile] })) {
+      try {
+        await navigator.share({ files: [combinedFile], text: msg });
+        whatsappSheetDialog.close();
+        await postActivity(
+          'Sent to WhatsApp',
+          `Shared combined sheet + ${bundle.bundledImagesCount} photos image to ${karigarName}`
+        );
+        showToast(`Shared combined image + text to ${karigarName}`);
+        return true;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return true;
+      }
+    }
+    const zipFile = new File([bundle.zipBlob], bundle.zipFileName, { type: 'application/zip' });
+    if (navigator.canShare({ files: [zipFile] })) {
+      try {
+        await navigator.share({ files: [zipFile], text: msg });
+        whatsappSheetDialog.close();
+        await postActivity(
+          'Sent to WhatsApp',
+          `Shared ZIP bundle (sheet + ${bundle.bundledImagesCount} photos) to ${karigarName}`
+        );
+        showToast(`Shared ZIP bundle to ${karigarName}`);
+        return true;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return true;
+      }
+    }
+    if (navigator.canShare({ files: [sheetFile] })) {
+      try {
+        await navigator.share({ files: [sheetFile], text: msg });
+        if (bundle.bundledImagesCount > 0) {
+          triggerBlobDownload(bundle.zipBlob, bundle.zipFileName);
+        }
+        whatsappSheetDialog.close();
+        await postActivity(
+          'Sent to WhatsApp',
+          `Shared order sheet to ${karigarName} (${bundle.bundledImagesCount} photos in ZIP)`
+        );
+        showToast(
+          bundle.bundledImagesCount > 0
+            ? `Shared sheet & downloaded ZIP (${bundle.bundledImagesCount} photos)`
+            : `Shared to ${karigarName} on WhatsApp`
+        );
+        return true;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return true;
+      }
+    }
+    return false;
+  }
+  if (shareWhatsappAppBtn) {
+    shareWhatsappAppBtn.addEventListener('click', async () => {
+      if (!selectedKarigar) {
+        if (selectedKarigarHint) {
+          selectedKarigarHint.textContent = 'Please select a karigar first';
+          selectedKarigarHint.className = 'font-label text-label-sm text-negative font-semibold';
+        }
+        showToast('Please select a karigar first');
+        return;
+      }
+      const msg = (whatsappSheetMessage ? whatsappSheetMessage.value : '').trim();
+      shareWhatsappAppBtn.disabled = true;
+      try {
+        showToast('Preparing images for app share…');
+        const shared = await runNativeWhatsappShare(currentWhatsappOrders, msg, selectedKarigar.name);
+        if (!shared) {
+          showToast('Your browser does not support direct multi-file share — use Send on WhatsApp (Ctrl+V)');
+        }
+      } catch {
+        showToast('Could not open app share');
+      } finally {
+        shareWhatsappAppBtn.disabled = false;
+      }
+    });
+  }
   if (confirmWhatsappSheetBtn) {
     confirmWhatsappSheetBtn.addEventListener('click', async () => {
       if (!selectedKarigar) {
@@ -4367,77 +4913,45 @@
 
       confirmWhatsappSheetBtn.disabled = true;
       if (downloadWhatsappZipBtn) downloadWhatsappZipBtn.disabled = true;
+      if (copyWhatsappCombinedBtn) copyWhatsappCombinedBtn.disabled = true;
       try {
-        showToast('Bundling order sheet & jewellery photos…');
-        const bundle = await buildWhatsappDispatchBundle(currentWhatsappOrders, msg);
-
-        // Mobile only: share Order Sheet PNG + ALL jewellery photos + text directly to WhatsApp app
+        // Mobile only: share separate real files (Order Sheet PNG + ALL product photos) + text directly to WhatsApp app
         if (isMobile && typeof navigator.canShare === 'function') {
-          const sheetFile = new File([bundle.sheetBlob], bundle.sheetFileName, { type: 'image/png' });
-          const allImageFiles = [sheetFile, ...bundle.productFiles];
-          if (navigator.canShare({ files: allImageFiles })) {
-            try {
-              await navigator.share({ files: allImageFiles, text: msg });
-              whatsappSheetDialog.close();
-              await postActivity(
-                'Sent to WhatsApp',
-                `Shared order sheet + ${bundle.bundledImagesCount} photos to ${karigarName}`
-              );
-              showToast(`Shared sheet + ${bundle.bundledImagesCount} photos to ${karigarName}`);
-              return;
-            } catch (err) {
-              if (err && err.name === 'AbortError') return;
-            }
-          }
-          const zipFile = new File([bundle.zipBlob], bundle.zipFileName, { type: 'application/zip' });
-          if (navigator.canShare({ files: [zipFile] })) {
-            try {
-              await navigator.share({ files: [zipFile], text: msg });
-              whatsappSheetDialog.close();
-              await postActivity(
-                'Sent to WhatsApp',
-                `Shared ZIP bundle (sheet + ${bundle.bundledImagesCount} photos) to ${karigarName}`
-              );
-              showToast(`Shared ZIP bundle to ${karigarName}`);
-              return;
-            } catch (err) {
-              if (err && err.name === 'AbortError') return;
-            }
-          }
-          if (navigator.canShare({ files: [sheetFile] })) {
-            try {
-              await navigator.share({ files: [sheetFile], text: msg });
-              if (bundle.bundledImagesCount > 0) {
-                triggerBlobDownload(bundle.zipBlob, bundle.zipFileName);
-              }
-              whatsappSheetDialog.close();
-              await postActivity(
-                'Sent to WhatsApp',
-                `Shared order sheet to ${karigarName} (${bundle.bundledImagesCount} photos in ZIP)`
-              );
-              showToast(
-                bundle.bundledImagesCount > 0
-                  ? `Shared sheet & downloaded ZIP (${bundle.bundledImagesCount} photos)`
-                  : `Shared to ${karigarName} on WhatsApp`
-              );
-              return;
-            } catch (err) {
-              if (err && err.name === 'AbortError') return;
-            }
-          }
+          showToast('Preparing order sheet & jewellery photos…');
+          const shared = await runNativeWhatsappShare(currentWhatsappOrders, msg, karigarName);
+          if (shared) return;
         }
 
-        // Desktop: never trigger Windows Share dialog — copy exact sheet PNG, download full ZIP (sheet + product photos + text), and open WhatsApp Web directly
-        let copiedImage = false;
-        if (navigator.clipboard && typeof window.ClipboardItem !== 'undefined') {
-          try {
-            await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': bundle.sheetBlob })]);
-            copiedImage = true;
-          } catch {
-            copiedImage = false;
-          }
-        }
+        // Desktop: start combined image generation & clipboard copy SYNCHRONOUSLY to preserve Chrome user-activation
+        showToast('Copying Order Sheet + Product Photos image…');
+        const combinedPngPromise = renderWhatsappDispatchPngBlob(currentWhatsappOrders);
+        const copiedPromise = copyPngBlobPromiseToClipboard(combinedPngPromise);
+        const bundlePromise = buildWhatsappDispatchBundle(currentWhatsappOrders, msg);
+
+        const [copiedImage, combinedBlob, bundle] = await Promise.all([
+          copiedPromise,
+          combinedPngPromise,
+          bundlePromise,
+        ]);
+
+        const baseTag = currentWhatsappOrders.length === 1
+          ? sanitizeZipFileName(currentWhatsappOrders[0].sku || 'order', 'order')
+          : `velvetbox_${currentWhatsappOrders.length}_orders`;
+        lastWhatsappDispatch = {
+          combinedBlob,
+          sheetBlob: bundle.sheetBlob,
+          zipBlob: bundle.zipBlob,
+          waUrl,
+          karigarName,
+          fileBaseName: `${baseTag}_whatsapp_sheet_and_photos.png`,
+        };
+
+        // Always download the full ZIP bundle (sheet + individual product photos + order text) for direct drag-drop/archive
         triggerBlobDownload(bundle.zipBlob, bundle.zipFileName);
+        if (!copiedImage) {
+          triggerBlobDownload(combinedBlob, lastWhatsappDispatch.fileBaseName);
+        }
+
         if (phoneDigits) {
           try {
             window.open(waUrl, '_blank', 'noopener,noreferrer');
@@ -4445,18 +4959,36 @@
             // Ignore popup blockers
           }
         }
-        whatsappSheetDialog.close();
+
+        // Keep modal open with clear step-by-step banner so user immediately sees Ctrl+V instruction
+        if (whatsappDispatchBanner) {
+          whatsappDispatchBanner.hidden = false;
+          if (whatsappDispatchBannerTitle) {
+            whatsappDispatchBannerTitle.textContent = copiedImage
+              ? 'Image copied! Just press Ctrl + V in WhatsApp Web'
+              : 'Combined image downloaded — drag into WhatsApp Web';
+          }
+          if (whatsappDispatchBannerText) {
+            const pCount = bundle.bundledImagesCount;
+            const photoWord = pCount === 1 ? 'photo' : 'photos';
+            whatsappDispatchBannerText.textContent = copiedImage
+              ? `Order Sheet + ${pCount} product ${photoWord} are copied together on your clipboard. Click the ${karigarName} chat box in WhatsApp Web, press Ctrl + V, and hit Send — everything goes together with the order text!`
+              : `Order Sheet + ${pCount} product ${photoWord} PNG & ZIP were downloaded. Drag the PNG into the ${karigarName} WhatsApp Web chat box above the pre-filled text and hit Send.`;
+          }
+          whatsappDispatchBanner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
         await postActivity(
           'Sent to WhatsApp',
-          `Dispatched ZIP bundle (sheet + ${bundle.bundledImagesCount} photos) to ${karigarName}`
+          `Prepared Order Sheet + ${bundle.bundledImagesCount} photos for ${karigarName}`
         );
         const photoSummary = bundle.missingImagesCount > 0
           ? `${bundle.bundledImagesCount}/${bundle.expectedImagesCount} photos`
           : `${bundle.bundledImagesCount} ${bundle.bundledImagesCount === 1 ? 'photo' : 'photos'}`;
         showToast(
           copiedImage
-            ? `WhatsApp Web opened · Sheet copied (Ctrl+V) & ZIP (sheet + ${photoSummary}) downloaded!`
-            : `WhatsApp Web opened · ZIP (sheet + ${photoSummary}) downloaded — attach in chat!`
+            ? `WhatsApp Web opened · Press Ctrl+V to attach Sheet + ${photoSummary}!`
+            : `WhatsApp Web opened · Drag downloaded Sheet + ${photoSummary} PNG into chat!`
         );
       } catch {
         if (phoneDigits) {
@@ -4466,12 +4998,12 @@
             // Ignore popup blockers
           }
         }
-        whatsappSheetDialog.close();
-        await postActivity('Sent to WhatsApp', `Dispatched order sheet to ${karigarName}`);
+        await postActivity('Sent to WhatsApp', `Opened WhatsApp Web for ${karigarName}`);
         showToast(`Opened WhatsApp Web for ${karigarName}`);
       } finally {
         confirmWhatsappSheetBtn.disabled = false;
         if (downloadWhatsappZipBtn) downloadWhatsappZipBtn.disabled = false;
+        if (copyWhatsappCombinedBtn) copyWhatsappCombinedBtn.disabled = false;
       }
     });
   }
