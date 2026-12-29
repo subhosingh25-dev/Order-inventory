@@ -32,6 +32,8 @@ export async function ensureOrderSchema(env) {
   const info = await db.prepare('PRAGMA table_info(orders)').all();
   const cols = new Set((info.results || []).map((c) => c.name));
   const migrations = [
+    ['order_code', "ALTER TABLE orders ADD COLUMN order_code TEXT NOT NULL DEFAULT ''"],
+    ['order_name', "ALTER TABLE orders ADD COLUMN order_name TEXT NOT NULL DEFAULT ''"],
     ['deadline_date', "ALTER TABLE orders ADD COLUMN deadline_date TEXT NOT NULL DEFAULT ''"],
     ['images_json', "ALTER TABLE orders ADD COLUMN images_json TEXT NOT NULL DEFAULT '[]'"],
     ['products_json', "ALTER TABLE orders ADD COLUMN products_json TEXT NOT NULL DEFAULT '[]'"],
@@ -46,7 +48,64 @@ export async function ensureOrderSchema(env) {
       }
     }
   }
+  try {
+    await db
+      .prepare(
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_order_code ON orders(order_code) WHERE order_code != ''"
+      )
+      .run();
+  } catch {
+    // Ignore if index already exists or cannot be created yet
+  }
+  // Backfill unique order_code for any legacy rows missing one
+  try {
+    const missingRows = await db
+      .prepare("SELECT id, order_date, product, order_name FROM orders WHERE order_code = '' OR order_code IS NULL ORDER BY created_at ASC, id ASC")
+      .all();
+    for (const row of missingRows.results || []) {
+      const code = await generateNextOrderCode(db, row.order_date);
+      const nextName =
+        typeof row.order_name === 'string' && row.order_name.trim()
+          ? row.order_name.trim()
+          : (row.product || '');
+      await db
+        .prepare('UPDATE orders SET order_code = ?1, order_name = ?2 WHERE id = ?3')
+        .bind(code, nextName, row.id)
+        .run();
+    }
+  } catch {
+    // Ignore transient backfill errors
+  }
   ensuredOrderDbs.add(db);
+}
+
+export async function generateNextOrderCode(db, orderDate) {
+  const yearMatch = typeof orderDate === 'string' ? orderDate.match(/^(\d{4})/) : null;
+  const year = yearMatch ? yearMatch[1] : String(new Date().getUTCFullYear());
+  const prefix = `ORD-${year}-`;
+  const existing = await db
+    .prepare('SELECT order_code FROM orders WHERE order_code LIKE ?1')
+    .bind(`${prefix}%`)
+    .all();
+  let maxSeq = 0;
+  for (const row of existing.results || []) {
+    const code = String(row.order_code || '');
+    const seqStr = code.slice(prefix.length);
+    const num = parseInt(seqStr, 10);
+    if (Number.isFinite(num) && num > maxSeq) maxSeq = num;
+  }
+  let candidate = `${prefix}${String(maxSeq + 1).padStart(4, '0')}`;
+  // Guard against concurrent inserts
+  for (let i = 0; i < 5; i++) {
+    const clash = await db
+      .prepare('SELECT id FROM orders WHERE order_code = ?1')
+      .bind(candidate)
+      .first();
+    if (!clash) return candidate;
+    maxSeq += 1;
+    candidate = `${prefix}${String(maxSeq + 1).padStart(4, '0')}`;
+  }
+  return `${prefix}${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
 }
 
 export function addDaysIsoDate(isoDate, days) {
@@ -107,6 +166,8 @@ export function serializeOrder(row) {
       : '';
   return {
     id: row.id,
+    order_code: typeof row.order_code === 'string' ? row.order_code.trim() : '',
+    order_name: typeof row.order_name === 'string' ? row.order_name.trim() : '',
     sku: row.sku,
     product: row.product,
     status: row.status,
@@ -411,6 +472,11 @@ export async function onRequestPost({ request, env }) {
   const prodCountLabel = products.length > 1 ? ` · ${products.length} products` : '';
 
   const id = `ord-${crypto.randomUUID()}`;
+  const orderCode = await generateNextOrderCode(env.DB, orderDate);
+  const orderName =
+    typeof body?.order_name === 'string' && body.order_name.trim()
+      ? body.order_name.trim().slice(0, 120)
+      : product;
   const now = new Date();
   const nowIso = now.toISOString();
   const { dateStr, timeStr } = formatAuditTimestamp(now);
@@ -423,23 +489,25 @@ export async function onRequestPost({ request, env }) {
       dateStr,
       timeStr,
       iso: nowIso,
-      summary: `Created order ${sku} · ${product}${prodCountLabel} (${totalPcs} pcs · ${Number(totalWeight.toFixed(1))} g) for ${manufacturer}`,
+      summary: `Created ${orderCode} · ${orderName}${prodCountLabel} (${totalPcs} pcs · ${Number(totalWeight.toFixed(1))} g) for ${manufacturer}`,
       changes: [],
     },
   ];
 
   await env.DB.prepare(
     `INSERT INTO orders (
-      id, sku, product, status, manufacturer, metal, sizes, color,
+      id, order_code, order_name, sku, product, status, manufacturer, metal, sizes, color,
       weight_per_pc, total_pcs, total_weight, actual_total_weight,
       delivered_pcs, delivered_weight, order_date, deadline_date,
       image_url, images_json, notes,
       variants_json, products_json, delivery_logs_json, audit_history_json,
       created_at, updated_at
-    ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25)`
+    ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27)`
   )
     .bind(
       id,
+      orderCode,
+      orderName,
       sku,
       product,
       status,
@@ -471,7 +539,7 @@ export async function onRequestPost({ request, env }) {
     env,
     actor,
     'Created Order',
-    `${sku} · ${product}${prodCountLabel} (${totalPcs} pcs) for ${manufacturer}`
+    `${orderCode} · ${orderName}${prodCountLabel} (${totalPcs} pcs) for ${manufacturer}`
   );
 
   const created = await env.DB.prepare('SELECT * FROM orders WHERE id = ?1')

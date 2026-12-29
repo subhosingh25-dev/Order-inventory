@@ -9,6 +9,7 @@ import {
 import {
   ensureOrderSchema,
   formatAuditTimestamp,
+  generateNextOrderCode,
   normalizeImages,
   normalizeOrderProducts,
   serializeOrder,
@@ -90,6 +91,18 @@ export async function onRequestPatch({ request, env, params }) {
     typeof body?.product === 'string' && body.product.trim()
       ? body.product.trim().slice(0, 120)
       : existing.product;
+  const orderCode =
+    typeof existing.order_code === 'string' && existing.order_code.trim()
+      ? existing.order_code.trim()
+      : await generateNextOrderCode(env.DB, existing.order_date);
+  const existingOrderName =
+    typeof existing.order_name === 'string' ? existing.order_name.trim() : '';
+  const orderName =
+    body?.order_name !== undefined
+      ? (typeof body.order_name === 'string' && body.order_name.trim()
+          ? body.order_name.trim().slice(0, 120)
+          : (existingOrderName || product))
+      : (existingOrderName || product);
   const manufacturer =
     typeof body?.manufacturer === 'string' && body.manufacturer.trim()
       ? body.manufacturer.trim().slice(0, 120)
@@ -220,6 +233,7 @@ export async function onRequestPatch({ request, env, params }) {
     const t = toVal === undefined || toVal === null || toVal === '' ? '—' : String(toVal);
     if (f !== t) changes.push({ field, from: f, to: t });
   };
+  pushDiff('Order Name', existingOrderName, orderName);
   pushDiff('SKU', existing.sku, sku);
   pushDiff('Product', existing.product, product);
   pushDiff('Manufacturer', existing.manufacturer, manufacturer);
@@ -306,16 +320,18 @@ export async function onRequestPatch({ request, env, params }) {
 
   await env.DB.prepare(
     `UPDATE orders SET
-      sku = ?1, product = ?2, status = ?3, manufacturer = ?4, metal = ?5,
-      sizes = ?6, color = ?7, weight_per_pc = ?8, total_pcs = ?9,
-      total_weight = ?10, actual_total_weight = ?11, delivered_pcs = ?12,
-      delivered_weight = ?13, order_date = ?14, deadline_date = ?15,
-      image_url = ?16, images_json = ?17, notes = ?18,
-      variants_json = ?19, products_json = ?20, delivery_logs_json = ?21, audit_history_json = ?22,
-      updated_at = ?23
-     WHERE id = ?24`
+      order_code = ?1, order_name = ?2, sku = ?3, product = ?4, status = ?5, manufacturer = ?6, metal = ?7,
+      sizes = ?8, color = ?9, weight_per_pc = ?10, total_pcs = ?11,
+      total_weight = ?12, actual_total_weight = ?13, delivered_pcs = ?14,
+      delivered_weight = ?15, order_date = ?16, deadline_date = ?17,
+      image_url = ?18, images_json = ?19, notes = ?20,
+      variants_json = ?21, products_json = ?22, delivery_logs_json = ?23, audit_history_json = ?24,
+      updated_at = ?25
+     WHERE id = ?26`
   )
     .bind(
+      orderCode,
+      orderName,
       sku,
       product,
       status,

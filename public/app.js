@@ -99,6 +99,8 @@
   const cancelOrderDialogBtn = document.getElementById('cancelOrderDialogBtn');
   const addAnotherProductBtn = document.getElementById('addAnotherProductBtn');
   const saveOrderBtn = document.getElementById('saveOrderBtn');
+  const modalOrderCodeDisplay = document.getElementById('modalOrderCodeDisplay');
+  const modalOrderName = document.getElementById('modalOrderName');
   const modalOrderProductsBar = document.getElementById('modalOrderProductsBar');
   const modalOrderProductsSummary = document.getElementById('modalOrderProductsSummary');
   const modalOrderProductsTabs = document.getElementById('modalOrderProductsTabs');
@@ -284,6 +286,7 @@
 
   let activeDeliveryOrder = null;
   let draftDeliveryVariants = [];
+  let draftDeliveryProducts = [];
   let uploadedBillName = '';
   let uploadedBillUrl = '';
   let isBillUploading = false;
@@ -360,6 +363,20 @@
       pushClean(order.image_url);
     }
     return list;
+  }
+
+  function getOrderDisplayId(order) {
+    if (!order) return '';
+    return (typeof order.order_code === 'string' && order.order_code.trim())
+      ? order.order_code.trim()
+      : (order.id || '');
+  }
+
+  function getOrderDisplayName(order) {
+    if (!order) return '';
+    return (typeof order.order_name === 'string' && order.order_name.trim())
+      ? order.order_name.trim()
+      : (order.product || '');
   }
 
   function getHighResImageUrl(url) {
@@ -968,7 +985,7 @@
       const prodExtra = Array.isArray(o.products)
         ? o.products.map((p) => `${p.sku || ''} ${p.product || ''} ${p.color || ''} ${p.sizes || ''}`).join(' ')
         : '';
-      const searchable = `${o.sku} ${o.product} ${o.manufacturer} ${o.color} ${o.sizes} ${prodExtra}`.toLowerCase();
+      const searchable = `${o.order_code || ''} ${o.order_name || ''} ${o.sku} ${o.product} ${o.manufacturer} ${o.color} ${o.sizes} ${prodExtra}`.toLowerCase();
       const matchQ = tokens.length === 0 || tokens.every((t) => searchable.includes(t));
       const matchSt = activeStatus === 'all' || o.status === activeStatus;
       const matchMf = mf === 'all' || o.manufacturer === mf;
@@ -1064,12 +1081,12 @@
     const skuEl = document.createElement('span');
     skuEl.setAttribute('data-design-text-token', 'title-sm');
     skuEl.className = 'font-title text-title-sm text-on-surface tabular-nums';
-    skuEl.textContent = order.sku;
+    skuEl.textContent = getOrderDisplayId(order);
 
     const prodEl = document.createElement('span');
     prodEl.setAttribute('data-design-text-token', 'title-sm');
     prodEl.className = 'font-title text-title-sm text-on-surface';
-    prodEl.textContent = order.product;
+    prodEl.textContent = getOrderDisplayName(order);
 
     const badge = document.createElement('span');
     badge.setAttribute('data-component-type', 'badge');
@@ -1826,6 +1843,8 @@
     }
     if (modalOrderDate) modalOrderDate.value = today;
     if (modalDeadlineDate) modalDeadlineDate.value = addDaysIsoDate(today, 7);
+    if (modalOrderCodeDisplay) modalOrderCodeDisplay.textContent = 'Auto-generated on save';
+    if (modalOrderName) modalOrderName.value = '';
     if (modalManufacturer && manufacturersData.length > 0) {
       modalManufacturer.value = manufacturersData[0].name;
     }
@@ -1847,6 +1866,10 @@
     }
     if (modalOrderDate) modalOrderDate.value = order.order_date || new Date().toISOString().slice(0, 10);
     if (modalDeadlineDate) modalDeadlineDate.value = order.deadline_date || '';
+    if (modalOrderCodeDisplay) {
+      modalOrderCodeDisplay.textContent = order.order_code || 'Auto-assigned on save';
+    }
+    if (modalOrderName) modalOrderName.value = order.order_name || order.product || '';
     if (modalManufacturer && order.manufacturer) modalManufacturer.value = order.manufacturer;
 
     const existingProducts = getOrderProductsList(order);
@@ -2047,12 +2070,40 @@
     });
   }
 
-  function updateDeliveryProgressUI(order, variants) {
+  function getDeliveryTotalsFromProducts(order, products) {
     const entries = Array.isArray(order.delivery_logs) ? order.delivery_logs : [];
-    const totalPcs = variants.reduce((s, v) => s + (parseInt(v.ordered, 10) || 0), 0) || Number(order.total_pcs) || 0;
-    const deliveredPcs = variants.reduce((s, v) => s + (parseInt(v.delivered, 10) || 0), 0);
-    const totalWeight = Number(order.total_weight) || 0;
+    const list = Array.isArray(products) && products.length > 0 ? products : getOrderProductsList(order);
+    let totalPcs = 0;
+    let deliveredPcs = 0;
+    let totalWeight = 0;
+    list.forEach((p) => {
+      const vars = Array.isArray(p.variants) ? p.variants : [];
+      const pWpp = Math.max(0, Number(p.weight_per_pc) || 0);
+      if (vars.length > 0) {
+        vars.forEach((v) => {
+          const ord = parseInt(v.ordered, 10) || 0;
+          const del = parseInt(v.delivered, 10) || 0;
+          const wpp = v.weightPp !== undefined ? (Number(v.weightPp) || 0) : pWpp;
+          totalPcs += ord;
+          deliveredPcs += del;
+          totalWeight += ord * wpp;
+        });
+      } else {
+        const ord = parseInt(p.total_pcs, 10) || 0;
+        const del = parseInt(p.delivered_pcs, 10) || 0;
+        totalPcs += ord;
+        deliveredPcs += del;
+        totalWeight += Number(p.total_weight) || ord * pWpp;
+      }
+    });
+    if (totalPcs === 0) totalPcs = Number(order.total_pcs) || 0;
+    if (totalWeight <= 0) totalWeight = Number(order.total_weight) || 0;
     const deliveredWeight = entries.reduce((sum, e) => sum + (parseFloat(e.weight) || 0), 0);
+    return { totalPcs, deliveredPcs, totalWeight, deliveredWeight };
+  }
+
+  function updateDeliveryProgressUI(order, products) {
+    const { totalPcs, deliveredPcs, totalWeight, deliveredWeight } = getDeliveryTotalsFromProducts(order, products);
 
     const pcsPct = totalPcs > 0 ? Math.min(100, Math.round((deliveredPcs / totalPcs) * 100)) : 0;
     const remPcs = Math.max(0, totalPcs - deliveredPcs);
@@ -2068,65 +2119,151 @@
     if (deliveryWeightRemaining) deliveryWeightRemaining.textContent = remWeight <= 0 ? 'Target weight completed' : `${remWeight.toFixed(1)} g remaining`;
   }
 
-  function renderDeliveryVariants(order, variants) {
+  function buildDeliveryVariantRow(v, onChange) {
+    const item = document.createElement('div');
+    item.className = 'px-md py-sm flex flex-wrap items-center justify-between gap-sm bg-surface-computed';
+
+    const left = document.createElement('div');
+    left.className = 'flex items-center gap-sm min-w-0';
+    const badge = document.createElement('span');
+    badge.className = 'inline-flex items-center px-sm py-xs rounded-sm bg-surface border border-border-subtle font-label text-label-sm text-on-surface';
+    badge.textContent = `${v.color} · ${v.size}`;
+    const orderedMeta = document.createElement('span');
+    orderedMeta.className = 'font-body text-body-sm text-on-surface-variant tabular-nums';
+    orderedMeta.textContent = `Ordered: ${v.ordered} pcs`;
+    left.appendChild(badge);
+    left.appendChild(orderedMeta);
+
+    const right = document.createElement('div');
+    right.className = 'flex items-center gap-sm';
+    const inputLabel = document.createElement('label');
+    inputLabel.className = 'inline-flex items-center gap-xs font-label text-label-sm text-on-surface-variant';
+    inputLabel.textContent = 'Delivered';
+
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.min = '0';
+    input.max = String(v.ordered);
+    input.value = String(v.delivered);
+    input.className = 'w-20 h-8 rounded-sm border border-border-subtle bg-surface px-sm font-body text-body-sm text-on-surface tabular-nums text-right focus:border-primary focus:ring-2 focus:ring-primary/20';
+
+    const remTag = document.createElement('span');
+    const updateRemTag = () => {
+      const rem = Math.max(0, (parseInt(v.ordered, 10) || 0) - (parseInt(v.delivered, 10) || 0));
+      remTag.className = rem === 0
+        ? 'font-label text-label-sm text-positive tabular-nums w-20 text-right'
+        : 'font-label text-label-sm text-on-surface-variant tabular-nums w-20 text-right';
+      remTag.textContent = rem === 0 ? 'Complete' : `${rem} left`;
+    };
+    updateRemTag();
+
+    input.addEventListener('input', () => {
+      v.delivered = Math.max(0, parseInt(input.value, 10) || 0);
+      updateRemTag();
+      onChange();
+    });
+
+    inputLabel.appendChild(input);
+    right.appendChild(inputLabel);
+    right.appendChild(remTag);
+    item.appendChild(left);
+    item.appendChild(right);
+    return item;
+  }
+
+  function renderDeliveryVariants(order, products) {
     if (!deliveryVariantList) return;
     clearEl(deliveryVariantList);
-    variants.forEach((v) => {
-      const item = document.createElement('div');
-      item.className = 'px-md py-sm flex flex-wrap items-center justify-between gap-sm bg-surface-computed';
+    const list = Array.isArray(products) ? products : [];
+    const showProductHeaders = list.length > 1;
 
-      const left = document.createElement('div');
-      left.className = 'flex items-center gap-sm min-w-0';
-      const badge = document.createElement('span');
-      badge.className = 'inline-flex items-center px-sm py-xs rounded-sm bg-surface border border-border-subtle font-label text-label-sm text-on-surface';
-      badge.textContent = `${v.color} · ${v.size}`;
-      const orderedMeta = document.createElement('span');
-      orderedMeta.className = 'font-body text-body-sm text-on-surface-variant tabular-nums';
-      orderedMeta.textContent = `Ordered: ${v.ordered} pcs`;
-      left.appendChild(badge);
-      left.appendChild(orderedMeta);
+    list.forEach((prod, pIdx) => {
+      const vars = Array.isArray(prod.variants) ? prod.variants : [];
+      if (showProductHeaders) {
+        const groupWrap = document.createElement('div');
+        groupWrap.className = 'bg-surface';
 
-      const right = document.createElement('div');
-      right.className = 'flex items-center gap-sm';
-      const inputLabel = document.createElement('label');
-      inputLabel.className = 'inline-flex items-center gap-xs font-label text-label-sm text-on-surface-variant';
-      inputLabel.textContent = 'Delivered';
+        const header = document.createElement('div');
+        header.className = 'px-md py-xs bg-surface-muted/70 border-b border-divider/70 flex flex-wrap items-center justify-between gap-sm';
 
-      const input = document.createElement('input');
-      input.type = 'number';
-      input.min = '0';
-      input.max = String(v.ordered);
-      input.value = String(v.delivered);
-      input.className = 'w-20 h-8 rounded-sm border border-border-subtle bg-surface px-sm font-body text-body-sm text-on-surface tabular-nums text-right focus:border-primary focus:ring-2 focus:ring-primary/20';
+        const headLeft = document.createElement('div');
+        headLeft.className = 'flex items-center gap-xs min-w-0';
+        const numBadge = document.createElement('span');
+        numBadge.className = 'inline-flex items-center px-xs py-0.5 rounded-sm bg-on-surface text-surface font-mono text-[10px] font-semibold leading-none shrink-0';
+        numBadge.textContent = `#${pIdx + 1}`;
+        const skuTag = document.createElement('span');
+        skuTag.className = 'font-label text-label-sm font-semibold text-on-surface tabular-nums shrink-0';
+        skuTag.textContent = prod.sku || `ITEM${pIdx + 1}`;
+        const nameTag = document.createElement('span');
+        nameTag.className = 'font-body text-body-sm text-on-surface-variant truncate';
+        nameTag.textContent = prod.product || '';
+        headLeft.appendChild(numBadge);
+        headLeft.appendChild(skuTag);
+        if (prod.product) headLeft.appendChild(nameTag);
 
-      const remTag = document.createElement('span');
-      const updateRemTag = () => {
-        const rem = Math.max(0, v.ordered - v.delivered);
-        remTag.className = rem === 0
-          ? 'font-label text-label-sm text-positive tabular-nums w-20 text-right'
-          : 'font-label text-label-sm text-on-surface-variant tabular-nums w-20 text-right';
-        remTag.textContent = rem === 0 ? 'Complete' : `${rem} left`;
-      };
-      updateRemTag();
+        const headRight = document.createElement('span');
+        const updateProdSummary = () => {
+          const pOrd = vars.reduce((s, v) => s + (parseInt(v.ordered, 10) || 0), 0);
+          const pDel = vars.reduce((s, v) => s + (parseInt(v.delivered, 10) || 0), 0);
+          prod.delivered_pcs = pDel;
+          const isDone = pOrd > 0 && pDel >= pOrd;
+          headRight.className = isDone
+            ? 'font-label text-label-sm font-semibold text-positive tabular-nums shrink-0'
+            : 'font-label text-label-sm text-on-surface-variant tabular-nums shrink-0';
+          headRight.textContent = `${pDel} / ${pOrd} pcs`;
+        };
+        updateProdSummary();
 
-      input.addEventListener('input', () => {
-        v.delivered = Math.max(0, parseInt(input.value, 10) || 0);
-        updateRemTag();
-        updateDeliveryProgressUI(order, variants);
-      });
+        header.appendChild(headLeft);
+        header.appendChild(headRight);
+        groupWrap.appendChild(header);
 
-      inputLabel.appendChild(input);
-      right.appendChild(inputLabel);
-      right.appendChild(remTag);
-      item.appendChild(left);
-      item.appendChild(right);
-      deliveryVariantList.appendChild(item);
+        const rowsWrap = document.createElement('div');
+        rowsWrap.className = 'divide-y divide-divider/70';
+        vars.forEach((v) => {
+          rowsWrap.appendChild(
+            buildDeliveryVariantRow(v, () => {
+              updateProdSummary();
+              updateDeliveryProgressUI(order, list);
+            })
+          );
+        });
+        groupWrap.appendChild(rowsWrap);
+        deliveryVariantList.appendChild(groupWrap);
+      } else {
+        vars.forEach((v) => {
+          deliveryVariantList.appendChild(
+            buildDeliveryVariantRow(v, () => {
+              prod.delivered_pcs = vars.reduce((s, x) => s + (parseInt(x.delivered, 10) || 0), 0);
+              updateDeliveryProgressUI(order, list);
+            })
+          );
+        });
+      }
     });
   }
 
   function openDeliveryModal(order) {
     activeDeliveryOrder = order;
-    draftDeliveryVariants = (Array.isArray(order.variants) ? order.variants : []).map((v) => ({ ...v }));
+    const rawProducts = getOrderProductsList(order);
+    draftDeliveryProducts = rawProducts.map((p) => {
+      const pWpp = Math.max(0, Number(p.weight_per_pc) || 0);
+      const rawVars = Array.isArray(p.variants) && p.variants.length > 0
+        ? p.variants
+        : [{ color: p.color || 'Silver', size: p.sizes || 'Standard', ordered: Number(p.total_pcs) || 0, delivered: Number(p.delivered_pcs) || 0, weightPp: pWpp }];
+      return {
+        ...p,
+        images: Array.isArray(p.images) ? p.images.slice() : (p.image_url ? [p.image_url] : []),
+        variants: rawVars.map((v) => ({
+          ...v,
+          ordered: parseInt(v.ordered, 10) || 0,
+          delivered: parseInt(v.delivered, 10) || 0,
+          weightPp: v.weightPp !== undefined ? (Number(v.weightPp) || 0) : pWpp,
+        })),
+      };
+    });
+    draftDeliveryVariants = draftDeliveryProducts[0] ? draftDeliveryProducts[0].variants : [];
+
     uploadedBillName = '';
     uploadedBillUrl = '';
     if (deliveryBillInput) deliveryBillInput.value = '';
@@ -2137,7 +2274,8 @@
     if (deliveryDateInput) deliveryDateInput.value = new Date().toISOString().slice(0, 10);
 
     const entries = Array.isArray(order.delivery_logs) ? order.delivery_logs : [];
-    if (deliveryDialogSubtitle) deliveryDialogSubtitle.textContent = `${order.sku} · ${order.product} · ${order.manufacturer}`;
+    const prodTag = draftDeliveryProducts.length > 1 ? ` · ${draftDeliveryProducts.length} products` : '';
+    if (deliveryDialogSubtitle) deliveryDialogSubtitle.textContent = `${getOrderDisplayId(order)} · ${getOrderDisplayName(order)}${prodTag} · ${order.manufacturer}`;
     if (deliveryModalStatusBadge) {
       deliveryModalStatusBadge.textContent = order.status;
       deliveryModalStatusBadge.className = `inline-flex items-center px-md py-xs rounded-pill font-label text-label-sm ${STATUS_BADGE_MAP[order.status] || STATUS_BADGE_MAP.Ordered}`;
@@ -2147,8 +2285,8 @@
         order.status === 'Ordered' || order.status === 'Pending' ? 'Partial Delivered' : order.status;
     }
 
-    renderDeliveryVariants(order, draftDeliveryVariants);
-    updateDeliveryProgressUI(order, draftDeliveryVariants);
+    renderDeliveryVariants(order, draftDeliveryProducts);
+    updateDeliveryProgressUI(order, draftDeliveryProducts);
     if (deliveryHistoryCount) deliveryHistoryCount.textContent = `${entries.length} ${entries.length === 1 ? 'entry' : 'entries'}`;
     renderDeliveryLogEntries(deliveryHistoryList, entries);
     if (deliveryDialog) deliveryDialog.showModal();
@@ -2176,15 +2314,11 @@
 
   function openHistoryModal(order) {
     const entries = Array.isArray(order.delivery_logs) ? order.delivery_logs : [];
-    const variants = Array.isArray(order.variants) ? order.variants : [];
-    const totalPcs = Number(order.total_pcs) || 0;
-    const totalWt = Number(order.total_weight) || 0;
-    const deliveredPcs = variants.reduce((s, v) => s + (parseInt(v.delivered, 10) || 0), 0);
-    const deliveredWeight = entries.reduce((sum, e) => sum + (parseFloat(e.weight) || 0), 0);
+    const { totalPcs, deliveredPcs, totalWeight: totalWt, deliveredWeight } = getDeliveryTotalsFromProducts(order, getOrderProductsList(order));
     const remPcs = Math.max(0, totalPcs - deliveredPcs);
     const billCount = entries.filter((e) => e && (e.bill || e.bill_url)).length;
 
-    if (historyDialogSubtitle) historyDialogSubtitle.textContent = `${order.sku} · ${order.product} · ${order.manufacturer}`;
+    if (historyDialogSubtitle) historyDialogSubtitle.textContent = `${getOrderDisplayId(order)} · ${getOrderDisplayName(order)} · ${order.manufacturer}`;
     if (historyModalStatusBadge) {
       historyModalStatusBadge.textContent = order.status;
       historyModalStatusBadge.className = `inline-flex items-center px-md py-xs rounded-pill font-label text-label-sm ${STATUS_BADGE_MAP[order.status] || STATUS_BADGE_MAP.Ordered}`;
@@ -2214,7 +2348,7 @@
     const lastEntry = history.length > 0 ? history[history.length - 1] : null;
     const editCount = Math.max(0, history.length - (createdEntry && createdEntry.action === 'Created' ? 1 : 0));
 
-    if (orderAuditSubtitle) orderAuditSubtitle.textContent = `${order.sku} · ${order.product} · ${order.manufacturer}`;
+    if (orderAuditSubtitle) orderAuditSubtitle.textContent = `${getOrderDisplayId(order)} · ${getOrderDisplayName(order)} · ${order.manufacturer}`;
     if (orderAuditStatusBadge) {
       orderAuditStatusBadge.textContent = order.status;
       orderAuditStatusBadge.className = `inline-flex items-center px-md py-xs rounded-pill font-label text-label-sm ${STATUS_BADGE_MAP[order.status] || STATUS_BADGE_MAP.Ordered}`;
@@ -4619,8 +4753,10 @@
       const manufacturer = modalManufacturer ? modalManufacturer.value : '';
       const orderDate = modalOrderDate ? modalOrderDate.value : new Date().toISOString().slice(0, 10);
       const deadlineDate = modalDeadlineDate ? modalDeadlineDate.value : '';
+      const orderNameVal = (modalOrderName ? modalOrderName.value : '').trim();
 
       const payload = {
+        order_name: orderNameVal || primary.product || 'Jewellery Order',
         sku: primary.sku || undefined,
         product: primary.product || 'Silver Jewellery Design',
         manufacturer: manufacturer || (manufacturersData[0] ? manufacturersData[0].name : ''),
@@ -4641,20 +4777,25 @@
       if (saveOrderBtn) saveOrderBtn.disabled = true;
       if (addAnotherProductBtn) addAnotherProductBtn.disabled = true;
       try {
+        let savedOrder = null;
         if (activeEditOrderId) {
-          await apiFetch(`/api/orders/${encodeURIComponent(activeEditOrderId)}`, {
+          const res = await apiFetch(`/api/orders/${encodeURIComponent(activeEditOrderId)}`, {
             method: 'PATCH',
             body: payload,
           });
+          savedOrder = res && res.order;
         } else {
-          await apiFetch('/api/orders', { method: 'POST', body: payload });
+          const res = await apiFetch('/api/orders', { method: 'POST', body: payload });
+          savedOrder = res && res.order;
         }
         await refreshOrders();
         if (dialog) dialog.close();
+        const displayId = savedOrder ? getOrderDisplayId(savedOrder) : 'Order';
+        const displayName = savedOrder ? getOrderDisplayName(savedOrder) : payload.order_name;
         showToast(
           apiProducts.length > 1
-            ? `${primary.sku || 'Order'} saved (${apiProducts.length} products)`
-            : `${primary.sku || 'Order'} saved`
+            ? `${displayId} · ${displayName} saved (${apiProducts.length} products)`
+            : `${displayId} · ${displayName} saved`
         );
       } catch (err) {
         showToast(err.message || 'Could not save order');
@@ -4723,16 +4864,19 @@
         : [];
       if (pending) nextLogs.push(pending);
       const billNote = pending && pending.bill ? ` · Bill: ${pending.bill}` : '';
+      const dispId = getOrderDisplayId(activeDeliveryOrder);
+      const primaryVariants = draftDeliveryProducts[0] ? draftDeliveryProducts[0].variants : draftDeliveryVariants;
 
       try {
         const res = await apiFetch(`/api/orders/${encodeURIComponent(activeDeliveryOrder.id)}`, {
           method: 'PATCH',
           body: {
             status: nextStatus,
-            variants: draftDeliveryVariants,
+            variants: primaryVariants,
+            products: draftDeliveryProducts,
             delivery_logs: nextLogs,
             activityAction: 'Delivery Updated',
-            activityDetails: `${activeDeliveryOrder.sku} · +${pending ? pending.pcs : 0} pcs (${pending ? pending.weight : 0} g)${billNote} · ${nextStatus}`,
+            activityDetails: `${dispId} · +${pending ? pending.pcs : 0} pcs (${pending ? pending.weight : 0} g)${billNote} · ${nextStatus}`,
           },
         });
         activeDeliveryOrder = res.order;
@@ -4740,8 +4884,8 @@
         openDeliveryModal(activeDeliveryOrder);
         showToast(
           pending && pending.bill
-            ? `${activeDeliveryOrder.sku} bill & delivery saved · ${nextStatus}`
-            : `${activeDeliveryOrder.sku} batch added · ${nextStatus}`
+            ? `${dispId} bill & delivery saved · ${nextStatus}`
+            : `${dispId} batch added · ${nextStatus}`
         );
       } catch (err) {
         showToast(err.message || 'Could not update delivery');
@@ -4763,17 +4907,19 @@
         : [];
       if (pending) nextLogs.push(pending);
       const billNote = pending && pending.bill ? ` · Bill: ${pending.bill}` : '';
+      const dispId = getOrderDisplayId(activeDeliveryOrder);
+      const primaryVariants = draftDeliveryProducts[0] ? draftDeliveryProducts[0].variants : draftDeliveryVariants;
 
       try {
-        const sku = activeDeliveryOrder.sku;
         const res = await apiFetch(`/api/orders/${encodeURIComponent(activeDeliveryOrder.id)}`, {
           method: 'PATCH',
           body: {
             status: nextStatus,
-            variants: draftDeliveryVariants,
+            variants: primaryVariants,
+            products: draftDeliveryProducts,
             delivery_logs: nextLogs,
             activityAction: pending && pending.bill ? 'Bill Uploaded' : 'Delivery Saved',
-            activityDetails: `${sku} · ${pending ? `+${pending.pcs} pcs (${pending.weight} g)${billNote} · ` : ''}Status set to ${nextStatus}`,
+            activityDetails: `${dispId} · ${pending ? `+${pending.pcs} pcs (${pending.weight} g)${billNote} · ` : ''}Status set to ${nextStatus}`,
           },
         });
         activeDeliveryOrder = res.order;
@@ -4785,8 +4931,8 @@
         if (deliveryDialog) deliveryDialog.close();
         showToast(
           pending && pending.bill
-            ? `${sku} bill saved to history`
-            : `${sku} delivery saved · ${nextStatus}`
+            ? `${dispId} bill saved to history`
+            : `${dispId} delivery saved · ${nextStatus}`
         );
       } catch (err) {
         showToast(err.message || 'Could not save delivery');

@@ -1065,6 +1065,16 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
       </button>
     </header>
+    <div class="mb-md rounded-md border border-border-subtle bg-surface-computed px-md py-sm grid grid-cols-1 sm:grid-cols-2 gap-md">
+      <div class="flex flex-col gap-xs">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Order ID (auto-generated)</span>
+        <div id="modalOrderCodeDisplay" class="h-10 rounded-md border border-border-subtle bg-surface px-md flex items-center font-mono text-body-sm font-semibold text-primary tabular-nums select-all">Auto-generated on save</div>
+      </div>
+      <label class="flex flex-col gap-xs">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Order name</span>
+        <input id="modalOrderName" type="text" placeholder="e.g. Sunshine Silver Batch" class="h-10 rounded-md border border-border-subtle bg-surface px-md font-body text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20">
+      </label>
+    </div>
     <div id="modalOrderProductsBar" hidden class="mb-md rounded-md border border-border-subtle bg-surface-computed px-md py-sm flex flex-col gap-xs">
       <div class="flex flex-wrap items-center justify-between gap-sm">
         <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Products in this order</span>
@@ -1230,7 +1240,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Ordered vs. delivered by color &amp; size</span>
         <span id="deliveryVariantTotals" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant tabular-nums"></span>
       </div>
-      <div id="deliveryVariantList" class="rounded-md border border-border-subtle bg-surface-computed divide-y divide-divider overflow-hidden"></div>
+      <div id="deliveryVariantList" class="rounded-md border border-border-subtle bg-surface-computed divide-y divide-divider overflow-y-auto max-h-[260px]"></div>
     </div>
 
     <!-- Log New Delivery Entry Form -->

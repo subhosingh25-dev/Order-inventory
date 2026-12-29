@@ -30,6 +30,8 @@ CREATE TABLE IF NOT EXISTS manufacturers (
 -- 3. Jewellery Reorders
 CREATE TABLE IF NOT EXISTS orders (
   id TEXT PRIMARY KEY,
+  order_code TEXT NOT NULL DEFAULT '',
+  order_name TEXT NOT NULL DEFAULT '',
   sku TEXT NOT NULL UNIQUE,
   product TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'Ordered'
@@ -60,6 +62,7 @@ CREATE TABLE IF NOT EXISTS orders (
 CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
 CREATE INDEX IF NOT EXISTS idx_orders_manufacturer ON orders(manufacturer);
 CREATE INDEX IF NOT EXISTS idx_orders_updated_at ON orders(updated_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_order_code ON orders(order_code) WHERE order_code != '';
 
 -- 4. Server-Authored Audit Activity Log
 CREATE TABLE IF NOT EXISTS activity_log (
