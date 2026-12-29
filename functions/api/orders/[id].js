@@ -10,6 +10,7 @@ import {
   ensureOrderSchema,
   formatAuditTimestamp,
   normalizeImages,
+  normalizeOrderProducts,
   serializeOrder,
 } from './index.js';
 
@@ -162,25 +163,44 @@ export async function onRequestPatch({ request, env, params }) {
         }))
     : existingDeliveryLogs;
 
-  const uniqueColors = [...new Set(variants.map((v) => v.color).filter(Boolean))];
-  const uniqueSizes = [...new Set(variants.map((v) => v.size).filter(Boolean))];
+  const existingProducts = safeParseJsonArray(existing.products_json);
+  const incomingProducts =
+    Array.isArray(body?.products) && body.products.length > 0
+      ? normalizeOrderProducts(body.products, wtPerPc)
+      : null;
+  const products = incomingProducts || existingProducts;
+  const isMultiProduct = Boolean(incomingProducts && incomingProducts.length > 0);
+
+  const uniqueColors = isMultiProduct
+    ? [...new Set(incomingProducts.flatMap((p) => p.color.split(',').map((c) => c.trim()).filter(Boolean)))]
+    : [...new Set(variants.map((v) => v.color).filter(Boolean))];
+  const uniqueSizes = isMultiProduct
+    ? [...new Set(incomingProducts.flatMap((p) => p.sizes.split(',').map((s) => s.trim()).filter(Boolean)))]
+    : [...new Set(variants.map((v) => v.size).filter(Boolean))];
   const colorText = uniqueColors.join(', ') || existing.color;
   const sizesText = uniqueSizes.join(', ') || existing.sizes;
 
-  const totalPcs =
-    variants.length > 0
+  const totalPcs = isMultiProduct
+    ? incomingProducts.reduce((s, p) => s + (Number(p.total_pcs) || 0), 0)
+    : variants.length > 0
       ? variants.reduce((s, v) => s + v.ordered, 0)
       : Number(existing.total_pcs) || 0;
-  const totalWeight =
-    variants.length > 0
+  const totalWeight = isMultiProduct
+    ? incomingProducts.reduce((s, p) => s + (Number(p.total_weight) || 0), 0)
+    : variants.length > 0
       ? variants.reduce(
           (s, v) => s + v.ordered * (v.weightPp !== undefined ? v.weightPp : wtPerPc),
           0
         )
       : Number(existing.total_weight) || 0;
   const roundedTotalWeight = Number(totalWeight.toFixed(1));
-  const deliveredPcs =
-    variants.length > 0
+  const effectiveWpp =
+    isMultiProduct && incomingProducts.length > 1 && totalPcs > 0
+      ? Number((roundedTotalWeight / totalPcs).toFixed(2))
+      : wtPerPc;
+  const deliveredPcs = isMultiProduct
+    ? incomingProducts.reduce((s, p) => s + (Number(p.delivered_pcs) || 0), 0)
+    : variants.length > 0
       ? variants.reduce((s, v) => s + v.delivered, 0)
       : Number(existing.delivered_pcs) || 0;
   const deliveredWeight = deliveryLogs.reduce((s, e) => s + e.weight, 0);
@@ -228,6 +248,11 @@ export async function onRequestPatch({ request, env, params }) {
   }
   pushDiff('Status', existing.status, status);
   pushDiff('Notes', existing.notes || '', notes);
+  const oldProdCount = existingProducts.length || 1;
+  const newProdCount = products.length || 1;
+  if (incomingProducts && (oldProdCount !== newProdCount || JSON.stringify(existingProducts.map((p) => p.sku)) !== JSON.stringify(products.map((p) => p.sku)))) {
+    pushDiff('Products', `${oldProdCount} ${oldProdCount === 1 ? 'product' : 'products'}`, `${newProdCount} ${newProdCount === 1 ? 'product' : 'products'}`);
+  }
 
   const oldDeliveredPcs = Number(existing.delivered_pcs) || 0;
   if (oldDeliveredPcs !== deliveredPcs) {
@@ -286,9 +311,9 @@ export async function onRequestPatch({ request, env, params }) {
       total_weight = ?10, actual_total_weight = ?11, delivered_pcs = ?12,
       delivered_weight = ?13, order_date = ?14, deadline_date = ?15,
       image_url = ?16, images_json = ?17, notes = ?18,
-      variants_json = ?19, delivery_logs_json = ?20, audit_history_json = ?21,
-      updated_at = ?22
-     WHERE id = ?23`
+      variants_json = ?19, products_json = ?20, delivery_logs_json = ?21, audit_history_json = ?22,
+      updated_at = ?23
+     WHERE id = ?24`
   )
     .bind(
       sku,
@@ -298,7 +323,7 @@ export async function onRequestPatch({ request, env, params }) {
       metal,
       sizesText,
       colorText,
-      wtPerPc,
+      effectiveWpp,
       totalPcs,
       roundedTotalWeight,
       actualTotalWeight,
@@ -310,6 +335,7 @@ export async function onRequestPatch({ request, env, params }) {
       JSON.stringify(images),
       notes,
       JSON.stringify(variants),
+      JSON.stringify(products),
       JSON.stringify(deliveryLogs),
       JSON.stringify(cappedAudit),
       updatedAt,

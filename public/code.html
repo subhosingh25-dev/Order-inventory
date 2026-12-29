@@ -413,24 +413,26 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       }
       body.printing-order-sheet #printOrderSheetRoot .order-sheet-print-wrap {
         width: 297mm !important;
-        padding: 12mm !important;
+        padding: 0 10mm 5mm 10mm !important;
         box-sizing: border-box !important;
         background: #FFFFFF !important;
-        page-break-after: always;
-        break-after: page;
-        page-break-inside: avoid;
-        break-inside: avoid;
+        page-break-after: auto !important;
+        break-after: auto !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+      body.printing-order-sheet #printOrderSheetRoot .order-sheet-print-wrap:first-child {
+        padding-top: 8mm !important;
       }
       body.printing-order-sheet #printOrderSheetRoot .order-sheet-print-wrap:last-child {
-        page-break-after: auto;
-        break-after: auto;
+        padding-bottom: 6mm !important;
       }
       body.printing-order-sheet #printOrderSheetRoot .order-sheet-page {
         width: 100% !important;
         background: #FFFFFF !important;
         border: 1px solid #C8CDD5 !important;
         box-shadow: none !important;
-        padding: 20px !important;
+        padding: 12px 16px !important;
         box-sizing: border-box !important;
       }
       body.printing-order-sheet #printOrderSheetRoot .order-sheet-page,
@@ -438,6 +440,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
         color-adjust: exact !important;
+      }
+      body.printing-order-sheet #printOrderSheetRoot img {
+        image-rendering: -webkit-optimize-contrast;
+        image-rendering: high-quality;
       }
       body.printing-order-sheet #printOrderSheetRoot table {
         width: 100% !important;
@@ -1047,7 +1053,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   </dialog>
 
   <!-- Interactive New / Edit Order Modal -->
-  <dialog id="orderDialog" data-component-id="modal-standard" data-component-type="modal" data-component-variant="standard" aria-labelledby="orderDialogTitle" class="bg-surface rounded-lg p-3xl max-w-[560px] w-full shadow-[0_12px_40px_rgba(29,22,38,0.18)] backdrop:bg-on-surface/45">
+  <dialog id="orderDialog" data-component-id="modal-standard" data-component-type="modal" data-component-variant="standard" aria-labelledby="orderDialogTitle" class="bg-surface rounded-lg p-3xl max-w-[650px] w-full shadow-[0_12px_40px_rgba(29,22,38,0.18)] backdrop:bg-on-surface/45">
     <header class="flex items-center justify-between gap-md mb-lg">
       <div class="flex items-center gap-sm">
         <h2 id="orderDialogTitle" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">New order</h2>
@@ -1059,6 +1065,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
       </button>
     </header>
+    <div id="modalOrderProductsBar" hidden class="mb-md rounded-md border border-border-subtle bg-surface-computed px-md py-sm flex flex-col gap-xs">
+      <div class="flex flex-wrap items-center justify-between gap-sm">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Products in this order</span>
+        <span id="modalOrderProductsSummary" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface tabular-nums">1 product · 0 pcs · 0.0 g</span>
+      </div>
+      <div id="modalOrderProductsTabs" class="flex flex-wrap items-center gap-xs"></div>
+    </div>
     <form id="orderDialogForm" novalidate class="grid grid-cols-1 sm:grid-cols-2 gap-md">
       <label class="flex flex-col gap-xs">
         <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">SKU</span>
@@ -1155,9 +1168,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </label>
       <footer class="sm:col-span-2 flex flex-wrap items-center justify-between gap-md mt-xs pt-md border-t border-divider">
         <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Default Ordered · Pending on WhatsApp</span>
-        <div class="flex items-center gap-md">
-          <button id="cancelOrderDialogBtn" type="button" class="inline-flex items-center justify-center bg-surface text-on-surface border border-border-subtle px-xl py-sm rounded-md hover:bg-surface-hover">
+        <div class="flex flex-wrap items-center gap-sm">
+          <button id="cancelOrderDialogBtn" type="button" class="inline-flex items-center justify-center bg-surface text-on-surface border border-border-subtle px-lg py-sm rounded-md hover:bg-surface-hover">
             <span data-design-text-token="label-lg" class="font-label text-label-lg">Cancel</span>
+          </button>
+          <button id="addAnotherProductBtn" type="button" class="inline-flex items-center justify-center gap-xs bg-surface text-primary border border-primary/40 px-lg py-sm rounded-md hover:bg-primary/5 cursor-pointer">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add_circle</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Add new product</span>
           </button>
           <button id="saveOrderBtn" type="submit" class="inline-flex items-center justify-center bg-on-surface text-surface px-xl py-sm rounded-md hover:bg-on-surface/90 cursor-pointer">
             <span data-design-text-token="label-lg" class="font-label text-label-lg">Save order</span>

@@ -97,7 +97,11 @@
   const modalAddColorGroupBtn = document.getElementById('modalAddColorGroupBtn');
   const closeOrderDialogBtn = document.getElementById('closeOrderDialogBtn');
   const cancelOrderDialogBtn = document.getElementById('cancelOrderDialogBtn');
+  const addAnotherProductBtn = document.getElementById('addAnotherProductBtn');
   const saveOrderBtn = document.getElementById('saveOrderBtn');
+  const modalOrderProductsBar = document.getElementById('modalOrderProductsBar');
+  const modalOrderProductsSummary = document.getElementById('modalOrderProductsSummary');
+  const modalOrderProductsTabs = document.getElementById('modalOrderProductsTabs');
 
   // Product Image Lightbox modal
   const lightboxDialog = document.getElementById('productImageLightboxDialog');
@@ -275,6 +279,8 @@
   let modalMetals = ['925 Sterling Silver'];
   let modalColorGroups = [];
   let isOrderImageUploading = false;
+  let orderProductDrafts = [];
+  let activeProductDraftIndex = 0;
 
   let activeDeliveryOrder = null;
   let draftDeliveryVariants = [];
@@ -354,6 +360,76 @@
       pushClean(order.image_url);
     }
     return list;
+  }
+
+  function getHighResImageUrl(url) {
+    const clean = safeUrl(url);
+    if (!clean) return '';
+    try {
+      const parsed = new URL(clean, window.location.origin);
+      if (parsed.searchParams.has('tr')) {
+        parsed.searchParams.delete('tr');
+        return parsed.toString();
+      }
+      return clean;
+    } catch {
+      return clean;
+    }
+  }
+
+  function getOrderProductsList(order) {
+    if (!order) return [];
+    if (Array.isArray(order.products) && order.products.length > 0) {
+      return order.products;
+    }
+    return [
+      {
+        sku: order.sku || '',
+        product: order.product || '',
+        metal: order.metal || '925 Sterling Silver',
+        color: order.color || 'Silver',
+        sizes: order.sizes || 'Standard',
+        weight_per_pc: Number(order.weight_per_pc) || 0,
+        total_pcs: Number(order.total_pcs) || 0,
+        total_weight: Number(order.total_weight) || 0,
+        actual_total_weight: order.actual_total_weight ?? null,
+        delivered_pcs: Number(order.delivered_pcs) || 0,
+        images: getOrderImages(order),
+        image_url: getOrderImages(order)[0] || '',
+        notes: order.notes || '',
+        variants: Array.isArray(order.variants) ? order.variants : [],
+      },
+    ];
+  }
+
+  function expandOrdersToProductSheets(orders) {
+    const sheets = [];
+    (orders || []).forEach((order) => {
+      const items = getOrderProductsList(order);
+      items.forEach((p, idx) => {
+        const imgs = Array.isArray(p.images) && p.images.length > 0
+          ? p.images
+          : (p.image_url ? [p.image_url] : (idx === 0 ? getOrderImages(order) : []));
+        sheets.push({
+          ...order,
+          sku: p.sku || order.sku,
+          product: p.product || order.product,
+          metal: p.metal || order.metal,
+          color: p.color || order.color,
+          sizes: p.sizes || order.sizes,
+          weight_per_pc: p.weight_per_pc !== undefined ? Number(p.weight_per_pc) || 0 : Number(order.weight_per_pc) || 0,
+          total_pcs: p.total_pcs !== undefined ? Number(p.total_pcs) || 0 : Number(order.total_pcs) || 0,
+          total_weight: p.total_weight !== undefined ? Number(p.total_weight) || 0 : Number(order.total_weight) || 0,
+          images: imgs,
+          image_url: imgs[0] || '',
+          notes: p.notes !== undefined ? p.notes : order.notes,
+          variants: Array.isArray(p.variants) && p.variants.length > 0 ? p.variants : (idx === 0 ? (order.variants || []) : []),
+          _productIndex: idx,
+          _productCount: items.length,
+        });
+      });
+    });
+    return sheets;
   }
 
   function addDaysIsoDate(isoDate, days) {
@@ -557,7 +633,7 @@
         resolve(file);
         return;
       }
-      if (file.type === 'image/webp' && file.size <= 350 * 1024) {
+      if (file.type === 'image/webp' && file.size <= 600 * 1024) {
         resolve(file);
         return;
       }
@@ -565,9 +641,10 @@
       const img = new Image();
       img.onload = () => {
         try {
-          const maxDim = 900;
-          let w = img.naturalWidth || img.width || 800;
-          let h = img.naturalHeight || img.height || 800;
+          // Keep high resolution (up to 1600px, q=0.90) so PDF print images stay razor-sharp
+          const maxDim = 1600;
+          let w = img.naturalWidth || img.width || 1200;
+          let h = img.naturalHeight || img.height || 1200;
           if (w > maxDim || h > maxDim) {
             const scale = maxDim / Math.max(w, h);
             w = Math.max(1, Math.round(w * scale));
@@ -582,6 +659,8 @@
             resolve(file);
             return;
           }
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
           ctx.drawImage(img, 0, 0, w, h);
           canvas.toBlob(
             (blob) => {
@@ -594,7 +673,7 @@
               }
             },
             'image/webp',
-            0.78
+            0.9
           );
         } catch {
           URL.revokeObjectURL(objectUrl);
@@ -886,7 +965,10 @@
     const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
     const mf = manufacturerFilter ? manufacturerFilter.value : 'all';
     return ordersData.filter((o) => {
-      const searchable = `${o.sku} ${o.product} ${o.manufacturer} ${o.color} ${o.sizes}`.toLowerCase();
+      const prodExtra = Array.isArray(o.products)
+        ? o.products.map((p) => `${p.sku || ''} ${p.product || ''} ${p.color || ''} ${p.sizes || ''}`).join(' ')
+        : '';
+      const searchable = `${o.sku} ${o.product} ${o.manufacturer} ${o.color} ${o.sizes} ${prodExtra}`.toLowerCase();
       const matchQ = tokens.length === 0 || tokens.every((t) => searchable.includes(t));
       const matchSt = activeStatus === 'all' || o.status === activeStatus;
       const matchMf = mf === 'all' || o.manufacturer === mf;
@@ -1002,6 +1084,14 @@
 
     titleLine.appendChild(skuEl);
     titleLine.appendChild(prodEl);
+    const prodCount = Array.isArray(order.products) ? order.products.length : 1;
+    if (prodCount > 1) {
+      const multiBadge = document.createElement('span');
+      multiBadge.className = 'inline-flex items-center px-sm py-xs rounded-pill bg-primary/10 text-primary font-label text-label-sm whitespace-nowrap tabular-nums';
+      multiBadge.title = order.products.map((p) => `${p.sku}: ${p.product}`).join(' · ');
+      multiBadge.textContent = `${prodCount} products`;
+      titleLine.appendChild(multiBadge);
+    }
     titleLine.appendChild(badge);
 
     const dState = getOrderDeadlineState(order);
@@ -1504,6 +1594,228 @@
     renderModalColorGroups();
   }
 
+  function createBlankProductDraft() {
+    return {
+      sku: '',
+      product: '',
+      metals: modalMetals.length > 0 ? modalMetals.slice() : ['925 Sterling Silver'],
+      colorGroups: [
+        {
+          color: 'Silver',
+          sizes: [
+            { size: '30', ordered: 50, delivered: 0 },
+            { size: '32', ordered: 50, delivered: 0 },
+          ],
+        },
+      ],
+      weight_per_pc: 3.5,
+      actual_total_weight: '',
+      images: [],
+      notes: '',
+    };
+  }
+
+  function orderProductToDraft(p) {
+    const wt =
+      Number(p.weight_per_pc) > 0
+        ? Number(p.weight_per_pc)
+        : Number(p.total_pcs) > 0
+          ? Number(p.total_weight) / Number(p.total_pcs)
+          : 3.5;
+    const groupMap = new Map();
+    const vars = Array.isArray(p.variants) ? p.variants : [];
+    vars.forEach((v) => {
+      const c = v.color || 'Silver';
+      if (!groupMap.has(c)) groupMap.set(c, []);
+      groupMap.get(c).push({
+        size: v.size || 'Standard',
+        ordered: Number(v.ordered) || 0,
+        delivered: Number(v.delivered) || 0,
+      });
+    });
+    return {
+      sku: p.sku || '',
+      product: p.product || '',
+      metals: p.metal
+        ? String(p.metal).split(',').map((m) => m.trim()).filter(Boolean)
+        : ['925 Sterling Silver'],
+      colorGroups:
+        groupMap.size > 0
+          ? Array.from(groupMap.entries()).map(([color, sizes]) => ({ color, sizes }))
+          : [{ color: p.color || 'Silver', sizes: [{ size: p.sizes || 'Standard', ordered: Number(p.total_pcs) || 0, delivered: Number(p.delivered_pcs) || 0 }] }],
+      weight_per_pc: Number(wt.toFixed(1)),
+      actual_total_weight:
+        p.actual_total_weight !== null && p.actual_total_weight !== undefined
+          ? String(p.actual_total_weight)
+          : '',
+      images: Array.isArray(p.images) ? p.images.slice(0, 5) : (p.image_url ? [p.image_url] : []),
+      notes: p.notes || '',
+    };
+  }
+
+  function captureCurrentFormToDraft() {
+    const wtPerPc = Math.max(0, parseFloat(modalWeightPc ? modalWeightPc.value : '0') || 0);
+    return {
+      sku: (modalSku ? modalSku.value : '').trim(),
+      product: (modalProduct ? modalProduct.value : '').trim(),
+      metals: modalMetals.slice(),
+      colorGroups: modalColorGroups.map((g) => ({
+        color: g.color,
+        sizes: g.sizes.map((s) => ({
+          size: s.size,
+          ordered: parseInt(s.ordered, 10) || 0,
+          delivered: parseInt(s.delivered, 10) || 0,
+        })),
+      })),
+      weight_per_pc: wtPerPc,
+      actual_total_weight: modalActualWeight ? modalActualWeight.value.trim() : '',
+      images: pendingOrderImages.slice(0, 5),
+      notes: (modalNotes ? modalNotes.value : '').trim(),
+    };
+  }
+
+  function draftStats(draft) {
+    const wt = Math.max(0, Number(draft.weight_per_pc) || 0);
+    let pcs = 0;
+    (draft.colorGroups || []).forEach((g) => {
+      (g.sizes || []).forEach((s) => {
+        pcs += parseInt(s.ordered, 10) || 0;
+      });
+    });
+    return { pcs, weight: Number((pcs * wt).toFixed(1)) };
+  }
+
+  function draftToApiProduct(draft, idx) {
+    const wtPerPc = Math.max(0, Number(draft.weight_per_pc) || 0);
+    const flatVariants = [];
+    (draft.colorGroups || []).forEach((group) => {
+      (group.sizes || []).forEach((sz) => {
+        flatVariants.push({
+          color: group.color,
+          size: sz.size,
+          ordered: parseInt(sz.ordered, 10) || 0,
+          delivered: parseInt(sz.delivered, 10) || 0,
+          weightPp: wtPerPc,
+        });
+      });
+    });
+    const imgs = Array.isArray(draft.images) ? draft.images.slice(0, 5) : [];
+    const totalPcs = flatVariants.reduce((s, v) => s + v.ordered, 0);
+    const totalWeight = Number((totalPcs * wtPerPc).toFixed(1));
+    const uniqueColors = [...new Set(flatVariants.map((v) => v.color).filter(Boolean))];
+    const uniqueSizes = [...new Set(flatVariants.map((v) => v.size).filter(Boolean))];
+    return {
+      sku: (draft.sku || '').trim().toUpperCase() || `ITEM${idx + 1}`,
+      product: (draft.product || '').trim() || 'Silver Jewellery Design',
+      metal: (draft.metals || []).join(', ') || '925 Sterling Silver',
+      color: uniqueColors.join(', ') || 'Silver',
+      sizes: uniqueSizes.join(', ') || 'Standard',
+      weight_per_pc: wtPerPc,
+      total_pcs: totalPcs,
+      total_weight: totalWeight,
+      actual_total_weight:
+        draft.actual_total_weight !== '' && draft.actual_total_weight !== undefined
+          ? Math.max(0, parseFloat(draft.actual_total_weight) || 0)
+          : null,
+      delivered_pcs: flatVariants.reduce((s, v) => s + v.delivered, 0),
+      images: imgs,
+      image_url: imgs[0] || '',
+      notes: (draft.notes || '').trim(),
+      variants: flatVariants,
+    };
+  }
+
+  function applyDraftToForm(draft) {
+    if (modalSku) modalSku.value = draft.sku || '';
+    if (modalProduct) modalProduct.value = draft.product || '';
+    if (modalWeightPc) modalWeightPc.value = String(draft.weight_per_pc !== undefined ? draft.weight_per_pc : 3.5);
+    if (modalActualWeight) modalActualWeight.value = draft.actual_total_weight || '';
+    if (modalNotes) modalNotes.value = draft.notes || '';
+    modalMetals = Array.isArray(draft.metals) && draft.metals.length > 0 ? draft.metals.slice() : ['925 Sterling Silver'];
+    modalColorGroups = Array.isArray(draft.colorGroups)
+      ? draft.colorGroups.map((g) => ({
+          color: g.color,
+          sizes: (g.sizes || []).map((s) => ({
+            size: s.size,
+            ordered: Number(s.ordered) || 0,
+            delivered: Number(s.delivered) || 0,
+          })),
+        }))
+      : [];
+    pendingOrderImages = Array.isArray(draft.images) ? draft.images.slice(0, 5) : [];
+    if (modalImageInput) modalImageInput.value = '';
+    renderChipList(modalMetalChips, modalMetals, 'metal');
+    renderModalColorGroups();
+    renderModalImagesGrid();
+  }
+
+  function renderOrderProductsBar() {
+    if (!modalOrderProductsBar || !modalOrderProductsTabs) return;
+    if (orderProductDrafts.length <= 1) {
+      modalOrderProductsBar.hidden = true;
+      return;
+    }
+    modalOrderProductsBar.hidden = false;
+    clearEl(modalOrderProductsTabs);
+
+    let grandPcs = 0;
+    let grandWeight = 0;
+    orderProductDrafts.forEach((draft, idx) => {
+      const st = draftStats(draft);
+      grandPcs += st.pcs;
+      grandWeight += st.weight;
+      const isActive = idx === activeProductDraftIndex;
+      const chip = document.createElement('div');
+      chip.className = isActive
+        ? 'inline-flex items-center gap-xs pl-md pr-xs py-1 rounded-pill bg-on-surface text-surface font-label text-label-sm'
+        : 'inline-flex items-center gap-xs pl-md pr-xs py-1 rounded-pill bg-surface border border-border-subtle text-on-surface font-label text-label-sm hover:border-primary';
+
+      const switchBtn = document.createElement('button');
+      switchBtn.type = 'button';
+      switchBtn.className = 'inline-flex items-center gap-1 cursor-pointer tabular-nums';
+      const label = draft.sku || draft.product || `Product ${idx + 1}`;
+      switchBtn.textContent = `#${idx + 1} · ${label}${st.pcs > 0 ? ` (${st.pcs})` : ''}`;
+      switchBtn.addEventListener('click', () => {
+        if (idx === activeProductDraftIndex) return;
+        if (isOrderImageUploading) {
+          showToast('Please wait for product photo upload to finish');
+          return;
+        }
+        orderProductDrafts[activeProductDraftIndex] = captureCurrentFormToDraft();
+        activeProductDraftIndex = idx;
+        applyDraftToForm(orderProductDrafts[activeProductDraftIndex]);
+        renderOrderProductsBar();
+      });
+
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.setAttribute('aria-label', `Remove product ${idx + 1}`);
+      removeBtn.className = isActive
+        ? 'w-5 h-5 rounded-full hover:bg-surface/20 inline-flex items-center justify-center'
+        : 'w-5 h-5 rounded-full text-on-surface-variant hover:bg-negative/10 hover:text-negative inline-flex items-center justify-center';
+      removeBtn.appendChild(createIconSpan('close', 'text-[13px]'));
+      removeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (orderProductDrafts.length <= 1) return;
+        orderProductDrafts[activeProductDraftIndex] = captureCurrentFormToDraft();
+        orderProductDrafts.splice(idx, 1);
+        if (activeProductDraftIndex >= orderProductDrafts.length) {
+          activeProductDraftIndex = orderProductDrafts.length - 1;
+        }
+        applyDraftToForm(orderProductDrafts[activeProductDraftIndex]);
+        renderOrderProductsBar();
+      });
+
+      chip.appendChild(switchBtn);
+      chip.appendChild(removeBtn);
+      modalOrderProductsTabs.appendChild(chip);
+    });
+
+    if (modalOrderProductsSummary) {
+      modalOrderProductsSummary.textContent = `${orderProductDrafts.length} products · ${grandPcs} pcs · ${grandWeight.toFixed(1)} g`;
+    }
+  }
+
   function openNewOrderModal() {
     activeEditOrderId = null;
     const today = new Date().toISOString().slice(0, 10);
@@ -1512,31 +1824,17 @@
       modalStatusBadge.className = `inline-flex items-center px-md py-xs rounded-pill font-label text-label-sm ${STATUS_BADGE_MAP.Ordered}`;
       modalStatusBadge.textContent = 'Ordered';
     }
-    if (modalSku) modalSku.value = '';
-    if (modalProduct) modalProduct.value = '';
-    if (modalWeightPc) modalWeightPc.value = '3.5';
-    if (modalActualWeight) modalActualWeight.value = '';
     if (modalOrderDate) modalOrderDate.value = today;
     if (modalDeadlineDate) modalDeadlineDate.value = addDaysIsoDate(today, 7);
-    if (modalNotes) modalNotes.value = '';
     if (modalManufacturer && manufacturersData.length > 0) {
       modalManufacturer.value = manufacturersData[0].name;
     }
     modalMetals = ['925 Sterling Silver'];
-    modalColorGroups = [
-      {
-        color: 'Silver',
-        sizes: [
-          { size: '30', ordered: 50, delivered: 0 },
-          { size: '32', ordered: 50, delivered: 0 },
-        ],
-      },
-    ];
-    pendingOrderImages = [];
-    if (modalImageInput) modalImageInput.value = '';
-    renderChipList(modalMetalChips, modalMetals, 'metal');
-    renderModalColorGroups();
-    renderModalImagesGrid();
+    const initialDraft = createBlankProductDraft();
+    orderProductDrafts = [initialDraft];
+    activeProductDraftIndex = 0;
+    applyDraftToForm(initialDraft);
+    renderOrderProductsBar();
     if (dialog) dialog.showModal();
   }
 
@@ -1547,48 +1845,18 @@
       modalStatusBadge.className = `inline-flex items-center px-md py-xs rounded-pill font-label text-label-sm ${STATUS_BADGE_MAP[order.status] || STATUS_BADGE_MAP.Ordered}`;
       modalStatusBadge.textContent = order.status;
     }
-    if (modalSku) modalSku.value = order.sku || '';
-    if (modalProduct) modalProduct.value = order.product || '';
-    const avgWt =
-      Number(order.weight_per_pc) > 0
-        ? Number(order.weight_per_pc)
-        : Number(order.total_pcs) > 0
-          ? Number(order.total_weight) / Number(order.total_pcs)
-          : 3.5;
-    if (modalWeightPc) modalWeightPc.value = avgWt.toFixed(1);
-    if (modalActualWeight) {
-      modalActualWeight.value =
-        order.actual_total_weight !== null && order.actual_total_weight !== undefined
-          ? String(order.actual_total_weight)
-          : '';
-    }
     if (modalOrderDate) modalOrderDate.value = order.order_date || new Date().toISOString().slice(0, 10);
     if (modalDeadlineDate) modalDeadlineDate.value = order.deadline_date || '';
-    if (modalNotes) modalNotes.value = order.notes || '';
     if (modalManufacturer && order.manufacturer) modalManufacturer.value = order.manufacturer;
 
-    modalMetals = order.metal
-      ? order.metal.split(',').map((m) => m.trim()).filter(Boolean)
-      : ['925 Sterling Silver'];
-
-    const groupMap = new Map();
-    const existingVariants = Array.isArray(order.variants) ? order.variants : [];
-    existingVariants.forEach((v) => {
-      const c = v.color || 'Silver';
-      if (!groupMap.has(c)) groupMap.set(c, []);
-      groupMap.get(c).push({
-        size: v.size || 'Standard',
-        ordered: Number(v.ordered) || 0,
-        delivered: Number(v.delivered) || 0,
-      });
-    });
-    modalColorGroups = Array.from(groupMap.entries()).map(([color, sizes]) => ({ color, sizes }));
-
-    pendingOrderImages = getOrderImages(order);
-    if (modalImageInput) modalImageInput.value = '';
-    renderChipList(modalMetalChips, modalMetals, 'metal');
-    renderModalColorGroups();
-    renderModalImagesGrid();
+    const existingProducts = getOrderProductsList(order);
+    orderProductDrafts = existingProducts.map(orderProductToDraft);
+    if (orderProductDrafts.length === 0) {
+      orderProductDrafts = [createBlankProductDraft()];
+    }
+    activeProductDraftIndex = 0;
+    applyDraftToForm(orderProductDrafts[0]);
+    renderOrderProductsBar();
     if (dialog) dialog.showModal();
   }
 
@@ -2180,11 +2448,14 @@
           tdImg.style.verticalAlign = 'middle';
           if (imgSrc) {
             const im = document.createElement('img');
-            im.src = imgSrc;
+            im.src = getHighResImageUrl(imgSrc);
             im.alt = order.product;
-            im.style.width = '112px';
-            im.style.height = '112px';
+            im.decoding = 'sync';
+            im.loading = 'eager';
+            im.style.width = '116px';
+            im.style.height = '116px';
             im.style.objectFit = 'cover';
+            im.style.imageRendering = 'high-quality';
             im.style.display = 'block';
             im.style.margin = '0 auto';
             tdImg.appendChild(im);
@@ -2356,8 +2627,9 @@
     const cardW = tableW + cardPad * 2;
     const canvasW = cardW + outerPad * 2;
 
+    const sheetItems = expandOrdersToProductSheets(orders);
     const prepared = await Promise.all(
-      orders.map(async (order) => {
+      sheetItems.map(async (order) => {
         const wtPerPc =
           Number(order.weight_per_pc) > 0
             ? Number(order.weight_per_pc)
@@ -2562,8 +2834,9 @@
     const cardW = tableW + cardPad * 2;
     const canvasW = cardW + outerPad * 2;
 
+    const sheetItems = expandOrdersToProductSheets(orders);
     const prepared = await Promise.all(
-      orders.map(async (order) => {
+      sheetItems.map(async (order) => {
         const wtPerPc =
           Number(order.weight_per_pc) > 0
             ? Number(order.weight_per_pc)
@@ -3043,7 +3316,7 @@
     const zipFileName = `${baseTag}_whatsapp_bundle.zip`;
 
     const imageTasks = [];
-    orders.forEach((o) => {
+    expandOrdersToProductSheets(orders).forEach((o) => {
       const skuPart = sanitizeZipFileName(o.sku || 'item', 'item');
       getOrderImages(o).forEach((url, idx) => {
         imageTasks.push({ skuPart, url, idx });
@@ -3100,16 +3373,17 @@
   function buildWhatsappOrderText(selectedOrders, karigarName) {
     const mfrs = [...new Set(selectedOrders.map((o) => o.manufacturer).filter(Boolean))];
     const targetName = karigarName || (mfrs.length === 1 ? mfrs[0] : 'Team');
-    const itemLines = selectedOrders.map((o, idx) => {
+    const expanded = expandOrdersToProductSheets(selectedOrders);
+    const itemLines = expanded.map((o, idx) => {
       const items = Array.isArray(o.variants) ? o.variants : [];
       const breakdown = items.map((it) => `${it.color} (${it.size}: ${it.ordered} pcs)`).join(', ');
       const imgs = getOrderImages(o);
       const imgTag = imgs.length > 0 ? ` (${imgs.length} ${imgs.length === 1 ? 'photo' : 'photos'})` : '';
       return `${idx + 1}. ${o.sku} · ${o.product}${imgTag} — ${o.total_pcs} pcs (~${Number(o.total_weight).toFixed(1)} g)${breakdown ? `\n   ${breakdown}` : ''}`;
     });
-    const totalImagesCount = selectedOrders.reduce((s, o) => s + getOrderImages(o).length, 0);
-    const grandPcs = selectedOrders.reduce((s, o) => s + (Number(o.total_pcs) || 0), 0);
-    const grandWt = selectedOrders.reduce((s, o) => s + (Number(o.total_weight) || 0), 0);
+    const totalImagesCount = expanded.reduce((s, o) => s + getOrderImages(o).length, 0);
+    const grandPcs = expanded.reduce((s, o) => s + (Number(o.total_pcs) || 0), 0);
+    const grandWt = expanded.reduce((s, o) => s + (Number(o.total_weight) || 0), 0);
     const attachLine = totalImagesCount > 0
       ? `Please find the Order Sheet & Product Photos (${totalImagesCount} ${totalImagesCount === 1 ? 'photo' : 'photos'}) from The Velvet Box:`
       : 'Please find the Order Sheet image from The Velvet Box:';
@@ -3120,7 +3394,7 @@
     if (!whatsappImagesBundleGrid || !whatsappImagesBundleCount) return;
     clearEl(whatsappImagesBundleGrid);
     const entries = [];
-    selectedOrders.forEach((o) => {
+    expandOrdersToProductSheets(selectedOrders).forEach((o) => {
       getOrderImages(o).forEach((url, idx) => {
         entries.push({ sku: o.sku, product: o.product, url, index: idx });
       });
@@ -4300,6 +4574,30 @@
   if (closeOrderDialogBtn) closeOrderDialogBtn.addEventListener('click', () => dialog.close());
   if (cancelOrderDialogBtn) cancelOrderDialogBtn.addEventListener('click', () => dialog.close());
 
+  if (addAnotherProductBtn) {
+    addAnotherProductBtn.addEventListener('click', () => {
+      if (isOrderImageUploading) {
+        showToast('Please wait for product photo upload to finish');
+        return;
+      }
+      const currentDraft = captureCurrentFormToDraft();
+      if (!currentDraft.sku && !currentDraft.product) {
+        showToast('Enter SKU or product name before adding another product');
+        if (modalSku) modalSku.focus();
+        return;
+      }
+      orderProductDrafts[activeProductDraftIndex] = currentDraft;
+      const freshDraft = createBlankProductDraft();
+      orderProductDrafts.push(freshDraft);
+      activeProductDraftIndex = orderProductDrafts.length - 1;
+      applyDraftToForm(freshDraft);
+      renderOrderProductsBar();
+      if (dialog) dialog.scrollTo({ top: 0, behavior: 'smooth' });
+      if (modalSku) modalSku.focus();
+      showToast(`Product #${activeProductDraftIndex} added · Now fill Product #${activeProductDraftIndex + 1}`);
+    });
+  }
+
   if (orderDialogForm) {
     orderDialogForm.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -4307,47 +4605,41 @@
         showToast('Please wait for product photo upload to finish');
         return;
       }
-      const sku = (modalSku ? modalSku.value : '').trim();
-      const product = (modalProduct ? modalProduct.value : '').trim();
+      orderProductDrafts[activeProductDraftIndex] = captureCurrentFormToDraft();
+
+      // Drop completely blank extra product slots if user clicked "Add new product" then saved immediately
+      let finalDrafts = orderProductDrafts.slice();
+      if (finalDrafts.length > 1) {
+        const nonBlank = finalDrafts.filter((d) => (d.sku && d.sku.trim()) || (d.product && d.product.trim()) || (d.images && d.images.length > 0));
+        if (nonBlank.length > 0) finalDrafts = nonBlank;
+      }
+      const apiProducts = finalDrafts.map((d, idx) => draftToApiProduct(d, idx));
+      const primary = apiProducts[0];
+
       const manufacturer = modalManufacturer ? modalManufacturer.value : '';
       const orderDate = modalOrderDate ? modalOrderDate.value : new Date().toISOString().slice(0, 10);
       const deadlineDate = modalDeadlineDate ? modalDeadlineDate.value : '';
-      const notes = (modalNotes ? modalNotes.value : '').trim();
-      const wtPerPc = Math.max(0, parseFloat(modalWeightPc ? modalWeightPc.value : '0') || 0);
-      const actualRaw = modalActualWeight ? modalActualWeight.value.trim() : '';
-      const actualWeightVal = actualRaw !== '' ? Math.max(0, parseFloat(actualRaw) || 0) : undefined;
-
-      const flatVariants = [];
-      modalColorGroups.forEach((group) => {
-        group.sizes.forEach((sz) => {
-          flatVariants.push({
-            color: group.color,
-            size: sz.size,
-            ordered: parseInt(sz.ordered, 10) || 0,
-            delivered: parseInt(sz.delivered, 10) || 0,
-            weightPp: wtPerPc,
-          });
-        });
-      });
 
       const payload = {
-        sku: sku || undefined,
-        product: product || 'Silver Jewellery Design',
+        sku: primary.sku || undefined,
+        product: primary.product || 'Silver Jewellery Design',
         manufacturer: manufacturer || (manufacturersData[0] ? manufacturersData[0].name : ''),
         order_date: orderDate,
         deadline_date: deadlineDate,
-        weight_per_pc: wtPerPc,
-        metal: modalMetals.join(', ') || '925 Sterling Silver',
-        images: pendingOrderImages,
-        image_url: pendingOrderImages[0] || '',
-        notes,
-        variants: flatVariants,
+        weight_per_pc: primary.weight_per_pc,
+        metal: [...new Set(apiProducts.map((p) => p.metal).filter(Boolean))].join(', ') || '925 Sterling Silver',
+        images: primary.images,
+        image_url: primary.image_url || '',
+        notes: primary.notes,
+        variants: primary.variants,
+        products: apiProducts,
       };
-      if (actualWeightVal !== undefined) {
-        payload.actual_total_weight = actualWeightVal;
+      if (primary.actual_total_weight !== null && primary.actual_total_weight !== undefined) {
+        payload.actual_total_weight = primary.actual_total_weight;
       }
 
       if (saveOrderBtn) saveOrderBtn.disabled = true;
+      if (addAnotherProductBtn) addAnotherProductBtn.disabled = true;
       try {
         if (activeEditOrderId) {
           await apiFetch(`/api/orders/${encodeURIComponent(activeEditOrderId)}`, {
@@ -4359,11 +4651,16 @@
         }
         await refreshOrders();
         if (dialog) dialog.close();
-        showToast(`${sku || 'Order'} saved`);
+        showToast(
+          apiProducts.length > 1
+            ? `${primary.sku || 'Order'} saved (${apiProducts.length} products)`
+            : `${primary.sku || 'Order'} saved`
+        );
       } catch (err) {
         showToast(err.message || 'Could not save order');
       } finally {
         if (saveOrderBtn) saveOrderBtn.disabled = false;
+        if (addAnotherProductBtn) addAnotherProductBtn.disabled = false;
       }
     });
   }
@@ -4522,10 +4819,11 @@
   function populatePrintOrderSheetRoot(orders) {
     if (!printOrderSheetRoot) return;
     clearEl(printOrderSheetRoot);
-    orders.forEach((o) => {
+    const sheetItems = expandOrdersToProductSheets(orders);
+    sheetItems.forEach((item) => {
       const wrap = document.createElement('div');
       wrap.className = 'order-sheet-print-wrap';
-      wrap.appendChild(buildOrderSheetTable(o));
+      wrap.appendChild(buildOrderSheetTable(item));
       printOrderSheetRoot.appendChild(wrap);
     });
   }
@@ -4602,12 +4900,16 @@
         return;
       }
       currentOrderSheetOrders = selected;
+      const sheetItems = expandOrdersToProductSheets(selected);
       if (orderSheetCountBadge) {
-        orderSheetCountBadge.textContent = `${selected.length} ${selected.length === 1 ? 'order' : 'orders'} selected`;
+        orderSheetCountBadge.textContent =
+          sheetItems.length !== selected.length
+            ? `${selected.length} ${selected.length === 1 ? 'order' : 'orders'} · ${sheetItems.length} products`
+            : `${selected.length} ${selected.length === 1 ? 'order' : 'orders'} selected`;
       }
       if (orderSheetPages) {
         clearEl(orderSheetPages);
-        selected.forEach((o) => orderSheetPages.appendChild(buildOrderSheetTable(o)));
+        sheetItems.forEach((item) => orderSheetPages.appendChild(buildOrderSheetTable(item)));
       }
       if (orderSheetDialog) orderSheetDialog.showModal();
     });
@@ -4626,7 +4928,7 @@
       document.body.classList.add('printing-order-sheet');
       pendingOrderSheetCleanup = true;
       closeDialogAfterPrint = true;
-      await waitForImages(printOrderSheetRoot, 2500);
+      await waitForImages(printOrderSheetRoot, 6000);
       try {
         window.print();
       } catch {
@@ -4671,7 +4973,7 @@
       renderWhatsappImagesBundle(selected);
       if (whatsappSheetPages) {
         clearEl(whatsappSheetPages);
-        selected.forEach((o) => whatsappSheetPages.appendChild(buildOrderSheetTable(o)));
+        expandOrdersToProductSheets(selected).forEach((item) => whatsappSheetPages.appendChild(buildOrderSheetTable(item)));
       }
       lastWhatsappDispatch = null;
       if (whatsappDispatchBanner) whatsappDispatchBanner.hidden = true;

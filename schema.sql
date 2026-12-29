@@ -50,6 +50,7 @@ CREATE TABLE IF NOT EXISTS orders (
   images_json TEXT NOT NULL DEFAULT '[]',
   notes TEXT NOT NULL DEFAULT '',
   variants_json TEXT NOT NULL DEFAULT '[]',
+  products_json TEXT NOT NULL DEFAULT '[]',
   delivery_logs_json TEXT NOT NULL DEFAULT '[]',
   audit_history_json TEXT NOT NULL DEFAULT '[]',
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),

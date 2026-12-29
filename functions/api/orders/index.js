@@ -34,6 +34,7 @@ export async function ensureOrderSchema(env) {
   const migrations = [
     ['deadline_date', "ALTER TABLE orders ADD COLUMN deadline_date TEXT NOT NULL DEFAULT ''"],
     ['images_json', "ALTER TABLE orders ADD COLUMN images_json TEXT NOT NULL DEFAULT '[]'"],
+    ['products_json', "ALTER TABLE orders ADD COLUMN products_json TEXT NOT NULL DEFAULT '[]'"],
     ['audit_history_json', "ALTER TABLE orders ADD COLUMN audit_history_json TEXT NOT NULL DEFAULT '[]'"],
   ];
   for (const [colName, sql] of migrations) {
@@ -128,11 +129,73 @@ export function serializeOrder(row) {
     images,
     notes: row.notes || '',
     variants: safeParseJsonArray(row.variants_json),
+    products: safeParseJsonArray(row.products_json),
     delivery_logs: safeParseJsonArray(row.delivery_logs_json),
     audit_history: safeParseJsonArray(row.audit_history_json),
     created_at: row.created_at,
     updated_at: row.updated_at,
   };
+}
+
+export function normalizeOrderProducts(rawProducts, fallbackWtPerPc = 0) {
+  if (!Array.isArray(rawProducts)) return [];
+  return rawProducts
+    .filter((p) => p && typeof p === 'object')
+    .slice(0, 50)
+    .map((p, idx) => {
+      const wtPerPc = Math.max(0, Number(p.weight_per_pc ?? p.weightPp ?? fallbackWtPerPc) || 0);
+      const variants = normalizeVariants(p.variants, wtPerPc);
+      const images = normalizeImages(p.images, p.image_url || '');
+      const uniqueColors = [...new Set(variants.map((v) => v.color).filter(Boolean))];
+      const uniqueSizes = [...new Set(variants.map((v) => v.size).filter(Boolean))];
+      const totalPcs =
+        variants.length > 0
+          ? variants.reduce((s, v) => s + v.ordered, 0)
+          : Math.max(0, Math.floor(Number(p.total_pcs) || 0));
+      const totalWeight =
+        variants.length > 0
+          ? variants.reduce(
+              (s, v) => s + v.ordered * (v.weightPp !== undefined ? v.weightPp : wtPerPc),
+              0
+            )
+          : totalPcs * wtPerPc;
+      const deliveredPcs =
+        variants.length > 0 ? variants.reduce((s, v) => s + v.delivered, 0) : Math.max(0, Math.floor(Number(p.delivered_pcs) || 0));
+      const actualRaw = p.actual_total_weight;
+      const actualTotalWeight =
+        actualRaw !== undefined && actualRaw !== null && actualRaw !== ''
+          ? Math.max(0, Number(actualRaw) || 0)
+          : null;
+      return {
+        sku:
+          typeof p.sku === 'string' && p.sku.trim()
+            ? p.sku.trim().toUpperCase().slice(0, 40)
+            : `ITEM${idx + 1}`,
+        product:
+          typeof p.product === 'string' && p.product.trim()
+            ? p.product.trim().slice(0, 120)
+            : 'Silver Jewellery Design',
+        metal:
+          typeof p.metal === 'string' && p.metal.trim()
+            ? p.metal.trim().slice(0, 160)
+            : '925 Sterling Silver',
+        color:
+          uniqueColors.join(', ') ||
+          (typeof p.color === 'string' && p.color.trim() ? p.color.trim().slice(0, 120) : 'Silver'),
+        sizes:
+          uniqueSizes.join(', ') ||
+          (typeof p.sizes === 'string' && p.sizes.trim() ? p.sizes.trim().slice(0, 120) : 'Standard'),
+        weight_per_pc: wtPerPc,
+        total_pcs: totalPcs,
+        total_weight: Number(totalWeight.toFixed(1)),
+        actual_total_weight: actualTotalWeight,
+        delivered_pcs: deliveredPcs,
+        images,
+        image_url: images[0] || '',
+        notes: typeof p.notes === 'string' ? p.notes.trim().slice(0, 500) : '',
+        variants,
+      };
+    });
 }
 
 function normalizeVariants(rawVariants, fallbackWtPerPc) {
@@ -214,19 +277,38 @@ export async function onRequestPost({ request, env }) {
     return jsonResponse({ error: 'Invalid JSON payload.' }, 400, request, env);
   }
 
+  const rawNormalizedProducts = normalizeOrderProducts(
+    body?.products,
+    Math.max(0, Number(body?.weight_per_pc ?? body?.weightPp) || 0)
+  );
+  const primaryProductObj = rawNormalizedProducts[0] || null;
+
   const sku =
     typeof body?.sku === 'string' && body.sku.trim()
       ? body.sku.trim().toUpperCase().slice(0, 40)
-      : `ORD${Math.floor(1000 + Math.random() * 9000)}`;
-  const product = typeof body?.product === 'string' ? body.product.trim().slice(0, 120) : '';
+      : primaryProductObj
+        ? primaryProductObj.sku
+        : `ORD${Math.floor(1000 + Math.random() * 9000)}`;
+  const product =
+    typeof body?.product === 'string' && body.product.trim()
+      ? body.product.trim().slice(0, 120)
+      : primaryProductObj
+        ? primaryProductObj.product
+        : '';
   const manufacturer =
     typeof body?.manufacturer === 'string' ? body.manufacturer.trim().slice(0, 120) : '';
   const metal =
-    typeof body?.metal === 'string' && body.metal.trim()
-      ? body.metal.trim().slice(0, 160)
-      : '925 Sterling Silver';
+    rawNormalizedProducts.length > 1
+      ? [...new Set(rawNormalizedProducts.map((p) => p.metal).filter(Boolean))].join(', ').slice(0, 160) || '925 Sterling Silver'
+      : typeof body?.metal === 'string' && body.metal.trim()
+        ? body.metal.trim().slice(0, 160)
+        : primaryProductObj
+          ? primaryProductObj.metal
+          : '925 Sterling Silver';
   const status = VALID_STATUSES.has(body?.status) ? body.status : 'Ordered';
-  const wtPerPc = Math.max(0, Number(body?.weight_per_pc ?? body?.weightPp) || 0);
+  const wtPerPc = primaryProductObj
+    ? primaryProductObj.weight_per_pc
+    : Math.max(0, Number(body?.weight_per_pc ?? body?.weightPp) || 0);
   const orderDate =
     typeof body?.order_date === 'string' && body.order_date.trim()
       ? body.order_date.trim().slice(0, 20)
@@ -235,9 +317,17 @@ export async function onRequestPost({ request, env }) {
     typeof body?.deadline_date === 'string' && body.deadline_date.trim()
       ? body.deadline_date.trim().slice(0, 20)
       : addDaysIsoDate(orderDate, 7);
-  const images = normalizeImages(body?.images, body?.image_url || '');
+  const images =
+    primaryProductObj && primaryProductObj.images.length > 0
+      ? primaryProductObj.images
+      : normalizeImages(body?.images, body?.image_url || '');
   const imageUrl = images[0] || '';
-  const notes = typeof body?.notes === 'string' ? body.notes.trim().slice(0, 500) : '';
+  const notes =
+    typeof body?.notes === 'string' && body.notes.trim()
+      ? body.notes.trim().slice(0, 500)
+      : primaryProductObj
+        ? primaryProductObj.notes
+        : '';
 
   if (!product) {
     return jsonResponse({ error: 'Product name is required.' }, 400, request, env);
@@ -258,11 +348,51 @@ export async function onRequestPost({ request, env }) {
     );
   }
 
-  const variants = normalizeVariants(body?.variants, wtPerPc);
+  const variants = primaryProductObj
+    ? primaryProductObj.variants
+    : normalizeVariants(body?.variants, wtPerPc);
   const deliveryLogs = normalizeDeliveryLogs(body?.delivery_logs);
 
-  const uniqueColors = [...new Set(variants.map((v) => v.color).filter(Boolean))];
-  const uniqueSizes = [...new Set(variants.map((v) => v.size).filter(Boolean))];
+  const products =
+    rawNormalizedProducts.length > 0
+      ? rawNormalizedProducts
+      : [
+          {
+            sku,
+            product,
+            metal,
+            color:
+              [...new Set(variants.map((v) => v.color).filter(Boolean))].join(', ') ||
+              (typeof body?.color === 'string' ? body.color.trim() : 'Silver'),
+            sizes:
+              [...new Set(variants.map((v) => v.size).filter(Boolean))].join(', ') ||
+              (typeof body?.sizes === 'string' ? body.sizes.trim() : 'Standard'),
+            weight_per_pc: wtPerPc,
+            total_pcs:
+              variants.length > 0
+                ? variants.reduce((s, v) => s + v.ordered, 0)
+                : Math.max(0, Math.floor(Number(body?.total_pcs) || 0)),
+            total_weight: Number(
+              (variants.length > 0
+                ? variants.reduce(
+                    (s, v) => s + v.ordered * (v.weightPp !== undefined ? v.weightPp : wtPerPc),
+                    0
+                  )
+                : Math.max(0, Math.floor(Number(body?.total_pcs) || 0)) * wtPerPc
+              ).toFixed(1)
+            ),
+            actual_total_weight: null,
+            delivered_pcs:
+              variants.length > 0 ? variants.reduce((s, v) => s + v.delivered, 0) : 0,
+            images,
+            image_url: imageUrl,
+            notes,
+            variants,
+          },
+        ];
+
+  const uniqueColors = [...new Set(products.flatMap((p) => p.color.split(',').map((c) => c.trim()).filter(Boolean)))];
+  const uniqueSizes = [...new Set(products.flatMap((p) => p.sizes.split(',').map((s) => s.trim()).filter(Boolean)))];
   const colorText =
     uniqueColors.join(', ') ||
     (typeof body?.color === 'string' ? body.color.trim() : 'Silver');
@@ -270,20 +400,15 @@ export async function onRequestPost({ request, env }) {
     uniqueSizes.join(', ') ||
     (typeof body?.sizes === 'string' ? body.sizes.trim() : 'Standard');
 
-  const totalPcs =
-    variants.length > 0
-      ? variants.reduce((s, v) => s + v.ordered, 0)
-      : Math.max(0, Math.floor(Number(body?.total_pcs) || 0));
-  const totalWeight =
-    variants.length > 0
-      ? variants.reduce(
-          (s, v) => s + v.ordered * (v.weightPp !== undefined ? v.weightPp : wtPerPc),
-          0
-        )
-      : totalPcs * wtPerPc;
-  const deliveredPcs =
-    variants.length > 0 ? variants.reduce((s, v) => s + v.delivered, 0) : 0;
+  const totalPcs = products.reduce((s, p) => s + (Number(p.total_pcs) || 0), 0);
+  const totalWeight = products.reduce((s, p) => s + (Number(p.total_weight) || 0), 0);
+  const deliveredPcs = products.reduce((s, p) => s + (Number(p.delivered_pcs) || 0), 0);
   const deliveredWeight = deliveryLogs.reduce((s, e) => s + e.weight, 0);
+  const effectiveWpp =
+    products.length > 1 && totalPcs > 0
+      ? Number((totalWeight / totalPcs).toFixed(2))
+      : wtPerPc;
+  const prodCountLabel = products.length > 1 ? ` · ${products.length} products` : '';
 
   const id = `ord-${crypto.randomUUID()}`;
   const now = new Date();
@@ -298,7 +423,7 @@ export async function onRequestPost({ request, env }) {
       dateStr,
       timeStr,
       iso: nowIso,
-      summary: `Created order ${sku} · ${product} (${totalPcs} pcs · ${Number(totalWeight.toFixed(1))} g) for ${manufacturer}`,
+      summary: `Created order ${sku} · ${product}${prodCountLabel} (${totalPcs} pcs · ${Number(totalWeight.toFixed(1))} g) for ${manufacturer}`,
       changes: [],
     },
   ];
@@ -309,9 +434,9 @@ export async function onRequestPost({ request, env }) {
       weight_per_pc, total_pcs, total_weight, actual_total_weight,
       delivered_pcs, delivered_weight, order_date, deadline_date,
       image_url, images_json, notes,
-      variants_json, delivery_logs_json, audit_history_json,
+      variants_json, products_json, delivery_logs_json, audit_history_json,
       created_at, updated_at
-    ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24)`
+    ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25)`
   )
     .bind(
       id,
@@ -322,7 +447,7 @@ export async function onRequestPost({ request, env }) {
       metal,
       sizesText,
       colorText,
-      wtPerPc,
+      effectiveWpp,
       totalPcs,
       Number(totalWeight.toFixed(1)),
       null,
@@ -334,6 +459,7 @@ export async function onRequestPost({ request, env }) {
       JSON.stringify(images),
       notes,
       JSON.stringify(variants),
+      JSON.stringify(products),
       JSON.stringify(deliveryLogs),
       JSON.stringify(initialAudit),
       nowIso,
@@ -345,7 +471,7 @@ export async function onRequestPost({ request, env }) {
     env,
     actor,
     'Created Order',
-    `${sku} · ${product} (${totalPcs} pcs) for ${manufacturer}`
+    `${sku} · ${product}${prodCountLabel} (${totalPcs} pcs) for ${manufacturer}`
   );
 
   const created = await env.DB.prepare('SELECT * FROM orders WHERE id = ?1')
